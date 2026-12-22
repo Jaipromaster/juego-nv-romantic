@@ -35,7 +35,7 @@
       height: 100dvh;
       overflow: hidden;
       overscroll-behavior: none;
-      touch-action: none;
+      touch-action: pan-y;
       background: #0d0814;
       color: var(--text-main);
       font-family: 'Press Start 2P', monospace;
@@ -445,6 +445,19 @@
       #screen-ending .subtitle { font-size: 8px !important; line-height: 1.5 !important; margin-bottom: 4px; }
       #screen-ending .subtitle br + br { display: none; }
       #screen-ending .hud-badge { margin: 6px auto !important; }
+    }
+
+    /* Permite deslizar menús y álbum con el dedo */
+    .overlay, .retro-box { touch-action: pan-y; overscroll-behavior: contain; }
+
+    @media (max-height: 450px) {
+      #screen-menu { padding: 6px; }
+      #screen-menu .retro-box { max-height: 100%; padding: 8px; }
+      #screen-menu .title-logo { font-size: 14px; margin-bottom: 4px; }
+      #screen-menu .subtitle { margin-bottom: 4px; }
+      #screen-menu .btn-row { gap: 6px; margin-top: 6px !important; }
+      #screen-menu .retro-btn { padding: 8px; font-size: 8px; }
+      #screen-menu .controls-hint { display: none; }
     }
 
     #dialogue-box {
