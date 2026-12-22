@@ -460,6 +460,14 @@
       #screen-menu .controls-hint { display: none; }
     }
 
+    #btn-skip-intro {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      z-index: 24;
+      padding: 8px 10px;
+    }
+
     #dialogue-box {
       position: absolute;
       top: 14px;
@@ -611,6 +619,8 @@
     <div id="dialogue-text"></div>
     <div id="dialogue-next">▼ CLICK O ESPACIO</div>
   </div>
+
+  <button class="hud-btn hidden" id="btn-skip-intro">SALTAR INTRO ▶▶</button>
 
   <!-- PANTALLA FINAL -->
   <div id="screen-ending" class="overlay hidden">
@@ -892,7 +902,7 @@ const Sound = {
     this.step = 0;
     const track = this.tracks[trackIndex] || this.tracks[0];
     this.musicTimer = setInterval(() => {
-      if (this.muted || !this.ctx || gameState !== "playing" && gameState !== "ending_cinematic") return;
+      if (this.muted || !this.ctx || gameState !== "playing" && gameState !== "ending_cinematic" && gameState !== "intro") return;
       const m = track.melody[this.step % track.melody.length];
       const b = track.bass[this.step % track.bass.length];
       if (m) this.playTone(m, track.tempo / 1100, "square", 0.032);
@@ -2053,6 +2063,12 @@ function renderGame() {
   // Escalar el espacio lógico 960x540 al canvas interno 480x270 crisp
   ctx.scale(LOGICAL_W / WORLD_W, LOGICAL_H / WORLD_H);
 
+  if (gameState === "intro") {
+    renderIntro();
+    ctx.restore();
+    return;
+  }
+
   if (gameState === "ending_cinematic" || gameState === "ending") {
     renderEndingScene();
     ctx.restore();
@@ -2108,6 +2124,119 @@ function renderGame() {
   }
   ctx.globalAlpha = 1;
   ctx.restore();
+}
+
+/* =====================================================================
+   INTRO: EL SECUESTRO DE JAIME
+   ===================================================================== */
+const INTRO = [
+  { move: "paseo" },
+  { speaker: "JAIME", text: "Qué bonito es pasear contigo, mi amorcito." },
+  { speaker: "ROSALINDA", text: "Contigo cualquier camino es bonito." },
+  { move: "llega" },
+  { speaker: "CONDE NUBARRÓN", text: "¡Ja, ja, ja! Demasiada felicidad para mi gusto. ¡Este muchacho se viene conmigo!" },
+  { speaker: "JAIME", text: "¡Rosalinda!" },
+  { move: "huye" },
+  { speaker: "ROSALINDA", text: "¡Jaime! No... Voy a encontrarte, cueste lo que cueste." },
+  { move: "corre" }
+];
+const intro = { step: 0, her: 0, him: 0, himY: 398, vx: 0, vy: 0 };
+
+function startIntro() {
+  stopSong();
+  tryEnterFullscreenAndLandscape();
+  Object.assign(intro, { step: 0, her: -80, him: -30, himY: 398, vx: 1000, vy: -60 });
+  gameState = "intro";
+  camera.x = 0;
+  showScreen("none");
+  document.getElementById("hud").classList.add("hidden");
+  document.getElementById("touch-controls").classList.remove("active");
+  document.getElementById("dialogue-box").classList.add("hidden");
+  document.getElementById("btn-skip-intro").classList.remove("hidden");
+  Sound.startMusic(0);
+}
+
+function endIntro() {
+  document.getElementById("dialogue-box").classList.add("hidden");
+  document.getElementById("btn-skip-intro").classList.add("hidden");
+  startLevel(0);
+}
+
+function nextIntroStep() {
+  intro.step++;
+  const next = INTRO[intro.step];
+  if (!next) { endIntro(); return; }
+  const box = document.getElementById("dialogue-box");
+  if (next.move) {
+    box.classList.add("hidden");
+    if (next.move === "llega") Sound.startMusic(2);
+    if (next.move === "huye") Sound.sfxHurt();
+  } else {
+    document.getElementById("dialogue-speaker").textContent = next.speaker;
+    document.getElementById("dialogue-text").textContent = next.text;
+    box.classList.remove("hidden");
+  }
+}
+
+function advanceIntro() {
+  if (gameState === "intro" && !INTRO[intro.step].move) nextIntroStep();
+}
+
+function updateIntro(dt) {
+  frameTime += dt;
+  const move = INTRO[intro.step].move;
+  if (move === "paseo") {
+    intro.her = Math.min(360, intro.her + 2.6 * dt);
+    intro.him = intro.her + 50;
+    if (intro.her >= 360) nextIntroStep();
+  } else if (move === "llega") {
+    intro.vx = Math.max(470, intro.vx - 6 * dt);
+    intro.vy = Math.min(300, intro.vy + 4 * dt);
+    if (intro.vx <= 470 && intro.vy >= 300) nextIntroStep();
+  } else if (move === "huye") {
+    intro.vx += 5 * dt;
+    intro.vy -= 2 * dt;
+    intro.him = intro.vx + 14;
+    intro.himY = intro.vy + 70;
+    if (intro.vx > WORLD_W + 40) nextIntroStep();
+  } else if (move === "corre") {
+    intro.her += 6 * dt;
+    if (intro.her > WORLD_W) endIntro();
+  }
+}
+
+function drawVillain(x, y) {
+  // Nube de tormenta
+  ctx.fillStyle = "#2b2038";
+  ctx.fillRect(x - 24, y + 62, 104, 22);
+  ctx.fillRect(x - 6, y + 80, 68, 12);
+  // Capa y cuerpo
+  ctx.fillStyle = "#4a0d67";
+  ctx.fillRect(x - 6, y + 24, 68, 42);
+  ctx.fillStyle = "#1a1423";
+  ctx.fillRect(x + 10, y + 26, 36, 40);
+  // Cara, ojos y sonrisa
+  ctx.fillStyle = "#b8c0d9";
+  ctx.fillRect(x + 12, y + 4, 32, 24);
+  ctx.fillStyle = "#ff0054";
+  ctx.fillRect(x + 17, y + 12, 7, 5);
+  ctx.fillRect(x + 32, y + 12, 7, 5);
+  ctx.fillStyle = "#1a1423";
+  ctx.fillRect(x + 19, y + 22, 18, 3);
+  // Sombrero
+  ctx.fillRect(x + 6, y - 2, 44, 7);
+  ctx.fillRect(x + 16, y - 24, 24, 24);
+}
+
+function renderIntro() {
+  drawBackground("forest");
+  drawPlatform({ x: 0, y: 440, w: WORLD_W, h: 120 }, "forest");
+  const move = INTRO[intro.step].move;
+  const herState = move === "paseo" ? "walk" : move === "corre" ? "run" : "idle";
+  drawGirlSprite(intro.her, 398, 1, herState, frameTime);
+  if (intro.vx < 1000) drawVillain(intro.vx, intro.vy);
+  drawBoySprite(intro.him, intro.himY, move === "paseo" ? 1 : -1);
+  if (move === "paseo") drawHeartPixel(intro.her + 34, 362 + Math.sin(frameTime * 0.1) * 5, 3, "#ff4d8d");
 }
 
 /* =====================================================================
@@ -2283,6 +2412,10 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "ShiftLeft" || e.code === "ShiftRight") keys.run = true;
 
   if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
+    if (gameState === "intro") {
+      if (!e.repeat) advanceIntro();
+      return;
+    }
     if (gameState === "ending_cinematic" && endingPhase === 1) {
       dialogueIndex++;
       showDialogueLine();
@@ -2383,7 +2516,9 @@ window.addEventListener("resize", () => {
 });
 
 // Botones UI
-document.getElementById("btn-play").addEventListener("click", () => startLevel(0));
+document.getElementById("btn-play").addEventListener("click", startIntro);
+document.getElementById("btn-skip-intro").addEventListener("click", endIntro);
+document.getElementById("gameCanvas").addEventListener("pointerdown", advanceIntro);
 document.querySelectorAll("[data-level]").forEach(btn => {
   btn.addEventListener("click", () => startLevel(Number(btn.dataset.level)));
 });
@@ -2433,6 +2568,7 @@ document.getElementById("btn-back-menu").addEventListener("click", () => {
 document.getElementById("btn-ending-replay").addEventListener("click", () => startLevel(0));
 
 document.getElementById("dialogue-box").addEventListener("click", () => {
+  advanceIntro();
   if (gameState === "ending_cinematic" && endingPhase === 1) {
     dialogueIndex++;
     showDialogueLine();
@@ -2459,6 +2595,8 @@ function loop(timestamp = 0) {
     updatePlaying(dtScale);
   } else if (gameState === "ending_cinematic") {
     updateEndingCinematic();
+  } else if (gameState === "intro") {
+    updateIntro(dtScale);
   }
   renderGame();
   requestAnimationFrame(loop);
