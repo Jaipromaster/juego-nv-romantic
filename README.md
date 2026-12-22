@@ -1,5 +1,7 @@
 # Una Aventura para Encontrarte ♥
 
+## [▶ JUGAR AHORA](https://jaipromaster.github.io/juego-nv-romantic/)
+
 Videojuego de plataformas 2D estilo retro NES (8 bits) optimizado para navegadores móviles (Android / Google Chrome) y PC.
 
 ## Cómo jugarlo en GitHub Pages
