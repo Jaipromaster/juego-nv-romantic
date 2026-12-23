@@ -627,6 +627,7 @@
       <div class="btn-row">
         <button class="retro-btn gold" id="btn-ending-album">💌 LEER MIS CARTAS</button>
         <button class="retro-btn" id="btn-ending-replay">↺ VOLVER A JUGAR</button>
+        <button class="retro-btn secondary" id="btn-ending-menu">⌂ MENÚ PRINCIPAL</button>
         <button class="retro-btn secondary btn-reset-cards">↺ REINICIAR CARTAS</button>
       </div>
     </div>
@@ -3289,6 +3290,7 @@ document.querySelectorAll(".btn-reset-cards").forEach(btn => {
 });
 
 document.getElementById("btn-ending-replay").addEventListener("click", () => startLevel(0));
+document.getElementById("btn-ending-menu").addEventListener("click", () => document.getElementById("btn-back-menu").click());
 
 document.getElementById("dialogue-box").addEventListener("click", () => {
   advanceIntro();
