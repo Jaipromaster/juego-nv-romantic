@@ -462,7 +462,7 @@
 
     #btn-skip-intro {
       position: absolute;
-      right: 10px;
+      left: 10px;
       bottom: 10px;
       z-index: 24;
       padding: 8px 10px;
@@ -1647,7 +1647,7 @@ function drawGirlSprite(x, y, facing, state, animTimer, isHurtBlink = false) {
   ctx.restore();
 }
 
-function drawBoySprite(x, y, facing = -1) {
+function drawBoySprite(x, y, facing = -1, walk = 0) {
   ctx.save();
   ctx.translate(Math.round(x + 14), Math.round(y));
   ctx.scale(facing, 1);
@@ -1669,8 +1669,8 @@ function drawBoySprite(x, y, facing = -1) {
   ctx.fillRect(-8, 18, 16, 4);
   // Pantalones
   ctx.fillStyle = "#1d3557";
-  ctx.fillRect(-7, 32, 6, 10);
-  ctx.fillRect(2, 32, 6, 10);
+  ctx.fillRect(-7 - walk, 32, 6, 10);
+  ctx.fillRect(2 + walk, 32, 6, 10);
 
   ctx.restore();
 }
@@ -2063,6 +2063,12 @@ function renderGame() {
   // Escalar el espacio lógico 960x540 al canvas interno 480x270 crisp
   ctx.scale(LOGICAL_W / WORLD_W, LOGICAL_H / WORLD_H);
 
+  if (gameState === "epilogue") {
+    renderEpilogue();
+    ctx.restore();
+    return;
+  }
+
   if (gameState === "intro") {
     renderIntro();
     ctx.restore();
@@ -2149,6 +2155,7 @@ function startIntro() {
   gameState = "intro";
   camera.x = 0;
   showScreen("none");
+  document.getElementById("btn-skip-intro").textContent = "SALTAR INTRO ▶▶";
   document.getElementById("hud").classList.add("hidden");
   document.getElementById("touch-controls").classList.remove("active");
   document.getElementById("dialogue-box").classList.add("hidden");
@@ -2240,6 +2247,163 @@ function renderIntro() {
 }
 
 /* =====================================================================
+   EPÍLOGO: PASEANDO JUNTOS MIENTRAS SUENA LA CANCIÓN
+   ===================================================================== */
+const PASEOS = [
+  { id: "atardecer", text: "Caminar contigo al atardecer, mi amorcito.", sky: ["#5a2a83", "#ff6d6a", "#ffd166"], ground: "#4f7942", leaves: "#2f4b2f" },
+  { id: "lluvia", text: "Bajo la lluvia o bajo el sol, siempre contigo.", sky: ["#4a5568", "#718096", "#a0aec0"], ground: "#4a5d52", leaves: "#33473d" },
+  { id: "noche", text: "Que la luna sea testigo, Rosalinda.", sky: ["#070b24", "#1c2541", "#4b4e8a"], ground: "#24423a", leaves: "#12261f" },
+  { id: "cerezos", text: "Y que florezcan mil primaveras a tu lado.", sky: ["#8ecae6", "#ffc8dd", "#ffe5ec"], ground: "#80b918", leaves: "#ff8fab" },
+  { id: "nieve", text: "En los días fríos te abrazo más fuerte, mi bomboncito.", sky: ["#3d5a80", "#98c1d9", "#e0fbfc"], ground: "#f1f5f9", leaves: "#dbe9f4" }
+];
+const PASEO_FRAMES = 20 * 60; // 20 segundos por paisaje
+let paseoTime = 0;
+
+function startEpilogue() {
+  gameState = "epilogue";
+  paseoTime = 0;
+  document.getElementById("btn-skip-intro").textContent = "SALTAR PASEO ▶▶";
+  document.getElementById("btn-skip-intro").classList.remove("hidden");
+}
+
+function endEpilogue() {
+  gameState = "ending";
+  document.getElementById("btn-skip-intro").classList.add("hidden");
+  document.getElementById("ending-cards-count").textContent = `💌 Cartas reunidas: ${foundLetters.size}/25`;
+  showScreen("ending");
+}
+
+function updateEpilogue(dt) {
+  frameTime += dt;
+  paseoTime += dt;
+  if (paseoTime >= PASEOS.length * PASEO_FRAMES) endEpilogue();
+}
+
+function renderEpilogue() {
+  const W = WORLD_W, H = WORLD_H;
+  const i = Math.min(PASEOS.length - 1, Math.floor(paseoTime / PASEO_FRAMES));
+  const sc = PASEOS[i];
+  const t = paseoTime % PASEO_FRAMES;
+  const scroll = paseoTime * 1.2;
+  const wrap = (v, m) => ((v % m) + m) % m;
+  const circle = (x, y, r, color) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  };
+
+  const g = ctx.createLinearGradient(0, 0, 0, 440);
+  sc.sky.forEach((c, k) => g.addColorStop(k / 2, c));
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  // Sol, luna y estrellas
+  if (sc.id === "atardecer") circle(700, 270, 70, "#ffe066");
+  if (sc.id === "cerezos") circle(780, 100, 40, "#fff3b0");
+  if (sc.id === "noche") {
+    ctx.fillStyle = "#ffffff";
+    for (let k = 0; k < 60; k++) {
+      const size = Math.sin(frameTime * 0.05 + k) > 0 ? 4 : 2;
+      ctx.fillRect((k * 97) % W, (k * 53) % 300, size, size);
+    }
+    circle(720, 120, 66, "rgba(254, 250, 224, 0.25)");
+    circle(720, 120, 50, "#fefae0");
+  }
+
+  // Nubes
+  if (sc.id !== "noche") {
+    ctx.fillStyle = sc.id === "lluvia" ? "#59657a" : "rgba(255, 255, 255, 0.7)";
+    const n = sc.id === "lluvia" ? 9 : 4;
+    for (let k = 0; k < n; k++) {
+      const x = wrap(k * (1300 / n) - scroll * 0.2, 1300) - 170;
+      const y = 50 + (k % 3) * 34;
+      ctx.fillRect(x, y, 150, 34);
+      ctx.fillRect(x + 30, y - 20, 80, 24);
+    }
+  }
+
+  // Colinas y árboles del parque
+  for (let k = -1; k < 6; k++) circle(k * 260 - wrap(scroll * 0.25, 260) + 130, 450, 120, sc.leaves + "88");
+  for (let k = -1; k < 6; k++) {
+    const x = k * 250 - wrap(scroll * 0.6, 250);
+    ctx.fillStyle = "#5c3d2e";
+    ctx.fillRect(x + 90, 300, 22, 140);
+    circle(x + 100, 285, 58, sc.leaves);
+    circle(x + 62, 315, 38, sc.leaves);
+    circle(x + 140, 312, 40, sc.leaves);
+  }
+
+  // Camino, faroles y bancas
+  ctx.fillStyle = sc.ground;
+  ctx.fillRect(0, 440, W, H - 440);
+  ctx.fillStyle = sc.id === "nieve" ? "#cbd5e1" : "#c2a07a";
+  ctx.fillRect(0, 440, W, 22);
+  for (let k = -1; k < 4; k++) {
+    const x = k * 420 - wrap(scroll, 420) + 200;
+    ctx.fillStyle = "#2b2d42";
+    ctx.fillRect(x, 330, 8, 110);
+    ctx.fillStyle = "#ffd166";
+    ctx.fillRect(x - 8, 312, 24, 20);
+    if (sc.id === "noche") circle(x + 4, 322, 34, "rgba(255, 209, 102, 0.22)");
+    ctx.fillStyle = "#7f4f24";
+    ctx.fillRect(x + 190, 412, 70, 9);
+    ctx.fillRect(x + 190, 394, 70, 9);
+    ctx.fillRect(x + 196, 403, 6, 37);
+    ctx.fillRect(x + 248, 403, 6, 37);
+  }
+
+  // Ustedes dos, de la mano (al doble de tamaño)
+  const walk = Math.sin(frameTime * 0.18) * 3;
+  ctx.save();
+  ctx.translate(480, 440);
+  ctx.scale(2, 2);
+  drawGirlSprite(-31, -42, 1, "walk", frameTime * 0.72);
+  drawBoySprite(3, -42, 1, walk);
+  ctx.fillStyle = "#f2c6a0";
+  ctx.fillRect(-8, -18, 17, 4);
+  if (sc.id === "lluvia") {
+    ctx.fillStyle = "#2b2118";
+    ctx.fillRect(0, -56, 3, 38);
+    ctx.fillStyle = "#ff4d8d";
+    ctx.fillRect(-36, -58, 74, 6);
+    ctx.fillRect(-28, -64, 58, 6);
+    ctx.fillRect(-14, -70, 30, 6);
+  }
+  ctx.restore();
+
+  // Lluvia, pétalos, nieve o corazones
+  for (let k = 0; k < 70; k++) {
+    if (sc.id === "lluvia") {
+      ctx.fillStyle = "#cfe8ff";
+      ctx.fillRect(wrap(k * 137 - frameTime * 2, W), wrap(k * 83 + frameTime * 11, 450), 2, 14);
+    } else if (sc.id === "cerezos") {
+      ctx.fillStyle = k % 2 ? "#ffafcc" : "#ffffff";
+      ctx.fillRect(wrap(k * 137 - frameTime * 1.5, W), wrap(k * 83 + frameTime * 1.4, 450), 7, 5);
+    } else if (sc.id === "nieve") {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(wrap(k * 137 + Math.sin(frameTime * 0.03 + k) * 20, W), wrap(k * 83 + frameTime * 1.2, 450), 5, 5);
+    } else if (k < 6) {
+      drawHeartPixel(440 + k * 16, 330 - wrap(k * 37 + frameTime * 0.8, 130), 2, "#ff4d8d");
+    }
+  }
+
+  // Frase del paisaje
+  ctx.fillStyle = "rgba(18, 12, 24, 0.7)";
+  ctx.fillRect(40, 24, W - 80, 48);
+  ctx.fillStyle = "#fff5fa";
+  ctx.font = "14px 'Press Start 2P', monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(sc.text, W / 2, 49, W - 100);
+
+  // Fundido entre paisajes
+  const fade = Math.max(0, 1 - Math.min(t, PASEO_FRAMES - t) / 40);
+  ctx.fillStyle = `rgba(13, 8, 20, ${fade})`;
+  ctx.fillRect(0, 0, W, H);
+}
+
+/* =====================================================================
    9. CINEMÁTICA FINAL DEL REENCUENTRO
    ===================================================================== */
 function startEndingCinematic() {
@@ -2301,8 +2465,17 @@ function renderEndingScene() {
   }
 }
 
+let songAudio = null;
+
 function playSong() {
   stopSong();
+  if (window.SONG_DATA) {
+    songAudio = new Audio(window.SONG_DATA);
+    songAudio.loop = true;
+    const retry = () => songAudio && songAudio.play().catch(() => {});
+    songAudio.play().catch(() => window.addEventListener("pointerdown", retry, { once: true }));
+    return;
+  }
   const frame = document.createElement("iframe");
   frame.id = "song-player";
   frame.title = "Luna - Zoé";
@@ -2314,6 +2487,7 @@ function playSong() {
 }
 
 function stopSong() {
+  if (songAudio) { songAudio.pause(); songAudio = null; }
   const frame = document.getElementById("song-player");
   if (frame) frame.remove();
   document.getElementById("screen-ending").classList.remove("with-song");
@@ -2323,9 +2497,7 @@ function showDialogueLine() {
   const box = document.getElementById("dialogue-box");
   if (dialogueIndex >= ENDING_DIALOGUE.length) {
     box.classList.add("hidden");
-    gameState = "ending";
-    document.getElementById("ending-cards-count").textContent = `💌 Cartas reunidas: ${foundLetters.size}/25`;
-    showScreen("ending");
+    startEpilogue();
     return;
   }
   const line = ENDING_DIALOGUE[dialogueIndex];
@@ -2517,7 +2689,10 @@ window.addEventListener("resize", () => {
 
 // Botones UI
 document.getElementById("btn-play").addEventListener("click", startIntro);
-document.getElementById("btn-skip-intro").addEventListener("click", endIntro);
+document.getElementById("btn-skip-intro").addEventListener("click", () => {
+  if (gameState === "epilogue") endEpilogue();
+  else endIntro();
+});
 document.getElementById("gameCanvas").addEventListener("pointerdown", advanceIntro);
 document.querySelectorAll("[data-level]").forEach(btn => {
   btn.addEventListener("click", () => startLevel(Number(btn.dataset.level)));
@@ -2597,6 +2772,8 @@ function loop(timestamp = 0) {
     updateEndingCinematic();
   } else if (gameState === "intro") {
     updateIntro(dtScale);
+  } else if (gameState === "epilogue") {
+    updateEpilogue(dtScale);
   }
   renderGame();
   requestAnimationFrame(loop);
