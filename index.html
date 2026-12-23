@@ -424,21 +424,6 @@
     }
 
     /* Diálogo cinemática final */
-    #song-player {
-      position: absolute;
-      right: 8px;
-      bottom: 8px;
-      width: 200px;
-      height: 200px;
-      border: 2px solid var(--accent-gold);
-      border-radius: 6px;
-      z-index: 30;
-    }
-
-    #screen-ending.with-song {
-      padding-right: 220px;
-    }
-
     @media (max-height: 450px) {
       #screen-ending .retro-box { max-height: 100%; padding: 10px; }
       #screen-ending .title-logo { margin-bottom: 4px; }
@@ -819,8 +804,8 @@ const ENDING_DIALOGUE = [
   { speaker: "JAIME", text: "Te amo, mi pequeña coquetita. Esta canción es para ti." }
 ];
 
-// Canción del reencuentro: video oficial de "Luna" (MTV Unplugged) de Zoé en YouTube
-const SONG_ID = "6W4L2O-JQ-w";
+// Canción local del reencuentro: "Luna" de Zoé
+const SONG_URL = "./luna-final.mp3";
 
 /* =====================================================================
    2. AUDIO CHIPTUNE (Web Audio API - sin archivos externos)
@@ -3014,28 +2999,25 @@ let songAudio = null;
 
 function playSong() {
   stopSong();
-  if (window.SONG_DATA) {
-    songAudio = new Audio(window.SONG_DATA);
-    songAudio.loop = true;
-    const retry = () => songAudio && songAudio.play().catch(() => {});
-    songAudio.play().catch(() => window.addEventListener("pointerdown", retry, { once: true }));
-    return;
-  }
-  const frame = document.createElement("iframe");
-  frame.id = "song-player";
-  frame.title = "Luna - Zoé";
-  frame.allow = "autoplay; encrypted-media";
-  frame.referrerPolicy = "strict-origin-when-cross-origin";
-  frame.src = `https://www.youtube.com/embed/${SONG_ID}?autoplay=1&playsinline=1&rel=0`;
-  document.getElementById("game-wrapper").appendChild(frame);
-  document.getElementById("screen-ending").classList.add("with-song");
+  songAudio = new Audio(SONG_URL);
+  songAudio.loop = false;
+  songAudio.preload = "auto";
+  songAudio.volume = 0.85;
+  const currentAudio = songAudio;
+  const retry = () => {
+    if (songAudio === currentAudio) currentAudio.play().catch(() => {});
+  };
+  currentAudio.play().catch(() => {
+    window.addEventListener("pointerdown", retry, { once: true });
+  });
 }
 
 function stopSong() {
-  if (songAudio) { songAudio.pause(); songAudio = null; }
-  const frame = document.getElementById("song-player");
-  if (frame) frame.remove();
-  document.getElementById("screen-ending").classList.remove("with-song");
+  if (songAudio) {
+    songAudio.pause();
+    songAudio.currentTime = 0;
+    songAudio = null;
+  }
 }
 
 function showDialogueLine() {
