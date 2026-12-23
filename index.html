@@ -1338,11 +1338,11 @@ function buildLevels() {
       letters: []
     },
 
-    // ---------- SECRETO 3: LA TORRE DE LA MAGA ESTELAR ----------
+    // ---------- SECRETO 3: EL BOSQUE DE LA TORMENTA ----------
     {
-      name: "LA TORRE DE LA MAGA ESTELAR",
+      name: "EL BOSQUE DE LA TORMENTA",
       shortName: "SECRETO 3",
-      theme: "valley",
+      theme: "bosquelluvia",
       track: 2,
       width: 2100,
       height: 540,
@@ -1361,7 +1361,7 @@ function buildLevels() {
       spikes: [],
       enemies: [],
       boss: {
-        name: "Maga Estelar", kind: "maga", attack: "estrella", every: 105,
+        name: "Nimbo", kind: "nimbo", attack: "aire", every: 105,
         x: 1600, y: 356, w: 56, h: 84,
         min: 1180, max: 1900, vx: 2.2,
         hp: 6, maxHp: 6, alive: true, hurtTimer: 0
@@ -1580,6 +1580,22 @@ function drawBackground(theme) {
     }
     ctx.fillStyle = "rgba(207, 232, 255, 0.55)";
     for (let i = 0; i < 90; i++) ctx.fillRect(((i * 137 - frameTime * 2) % W + W) % W, (i * 83 + frameTime * 11) % H, 2, 14);
+  } else if (theme === "bosquelluvia") {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#1f2a37");
+    g.addColorStop(1, "#4b6a63");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    for (const [speed, gap, color, top] of [[0.2, 150, "#1e3d34", 240], [0.45, 230, "#102a22", 180]]) {
+      for (let i = -1; i < 9; i++) {
+        const tx = i * gap - (cx * speed) % gap;
+        ctx.fillStyle = color;
+        ctx.fillRect(tx + 40, top + 90, 16, H - top);
+        for (let k = 0; k < 4; k++) ctx.fillRect(tx + 30 - k * 12, top + k * 28, 36 + k * 24, 30);
+      }
+    }
+    ctx.fillStyle = "rgba(207, 232, 255, 0.55)";
+    for (let i = 0; i < 90; i++) ctx.fillRect(((i * 137 - frameTime * 2) % W + W) % W, (i * 83 + frameTime * 11) % H, 2, 14);
   } else if (theme === "ruinas") {
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, "#1a0a0a");
@@ -1726,6 +1742,13 @@ function drawPlatform(p, theme) {
     ctx.fillRect(x, y, p.w, 10);
     ctx.fillStyle = "#fde68a";
     for (let i = 20; i < p.w - 16; i += 52) ctx.fillRect(x + i, y + 40, 14, p.h > 40 ? 18 : 0);
+  } else if (theme === "bosquelluvia") {
+    ctx.fillStyle = "#3b2f2a";
+    ctx.fillRect(x, y + 8, p.w, p.h - 8);
+    ctx.fillStyle = "#40916c";
+    ctx.fillRect(x, y, p.w, 10);
+    ctx.fillStyle = "#95d5b2";
+    ctx.fillRect(x, y, p.w, 3);
   } else if (theme === "ruinas") {
     ctx.fillStyle = "#3d3438";
     ctx.fillRect(x, y + 8, p.w, p.h - 8);
@@ -1914,6 +1937,29 @@ function drawBoss(b) {
     return;
   }
 
+  if (b.kind === "nimbo") {
+    // Chico de cabello blanco con un cañón de aire en el brazo
+    ctx.save();
+    ctx.translate(x + b.w / 2, y + b.h);
+    ctx.scale(player.x < b.x ? -2 : 2, 2);
+    const r = (color, dx, dy, w, h) => { ctx.fillStyle = color; ctx.fillRect(dx, dy, w, h); };
+    r("#1e3a8a", -7, -12, 5, 12);
+    r("#1e3a8a", 2, -12, 5, 12);
+    r("#2563eb", -9, -27, 18, 16);
+    r("#7c3aed", -3, -27, 6, 16);
+    r("#7c3aed", -12, -26, 4, 20);
+    r("#e0ac85", -6, -38, 12, 11);
+    r("#f8fafc", -8, -43, 15, 7);
+    r("#f8fafc", -8, -37, 4, 8);
+    r("#f8fafc", -4, -46, 4, 4);
+    r("#f8fafc", 3, -45, 4, 3);
+    r("#1a1423", 2, -34, 3, 3);
+    r("#94a3b8", 7, -24, 13, 9);
+    r("#475569", 19, -26, 4, 13);
+    ctx.restore();
+    return;
+  }
+
   if (b.kind === "nubarron") { drawVillain(x + 4, y + 10); return; }
   if (b.kind === "cherry") {
     // Hombre delgado, traje mitad negro y mitad blanco
@@ -2070,6 +2116,14 @@ function updateShots(dt) {
         const d = Math.max(1, Math.hypot(dx, dy));
         level.shots.push({ type: "fuego", x: mx - 13, y: my - 13, w: 26, h: 26, vx: dx / d * 4.4, vy: dy / d * 4.4, t: 0 });
       }
+      if (b.attack === "aire") {
+        // Cada tercer disparo es un mega golpe de aire
+        b.count = (b.count || 0) + 1;
+        const mega = b.count % 3 === 0;
+        const size = mega ? 70 : 26;
+        level.shots.push({ type: "aire", mega, x: cx + dir * 40 - size / 2, y: 440 - size - (mega ? 0 : 10), w: size, h: size, vx: dir * (mega ? 3.4 : 5), vy: 0, t: 0 });
+        if (mega) showToast("¡MEGA GOLPE DE AIRE!", 900);
+      }
       if (b.attack === "estrella") level.shots.push({ type: "estrella", x: player.x, y: -30, w: 28, h: 28, vx: 0, vy: 5, t: 0 });
       if (b.attack === "pantallazo") level.shots.push({ type: "pantallazo", x: cx + dir * 30 - 22, y: 406, w: 44, h: 14, vx: dir * 5, vy: -0, t: 0, fromY: b.y + 16 });
       if (b.attack === "burbuja") {
@@ -2150,6 +2204,19 @@ function drawShots() {
       ctx.fillRect(x + 7, o.y + 7, 12, 12);
       ctx.fillStyle = "#fff3b0";
       ctx.fillRect(x + 10, o.y + 10, 6, 6);
+    } else if (o.type === "aire") {
+      const r = o.w / 2;
+      ctx.fillStyle = "rgba(186, 230, 253, 0.45)";
+      ctx.beginPath();
+      ctx.arc(x + r, o.y + r, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#f0f9ff";
+      ctx.lineWidth = o.mega ? 6 : 3;
+      for (const k of [1, 0.6]) {
+        ctx.beginPath();
+        ctx.arc(x + r, o.y + r, r * k, o.t * 0.25 * k, o.t * 0.25 * k + Math.PI * 1.4);
+        ctx.stroke();
+      }
     } else if (o.type === "estrella") {
       ctx.fillStyle = "#ffd166";
       ctx.fillRect(x + 10, o.y, 8, 28);
@@ -2182,6 +2249,10 @@ function startLevel(index) {
   levels = buildLevels();
   level = levels[index];
   level.shots = [];
+  if (level.boss && level.boss.kind === "nimbo") {
+    level.boss.count = 0;
+    setTimeout(() => showToast("NIMBO: ¿Creíste que la lluvia era casualidad?", 3200), 2400);
+  }
   resetPlayerTo(level.spawn.x, level.spawn.y);
   player.hp = player.maxHp;
   particles = [];
