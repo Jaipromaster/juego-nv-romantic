@@ -1307,11 +1307,11 @@ function buildLevels() {
       letters: []
     },
 
-    // ---------- SECRETO 2: LA ISLA DEL CAPITÁN PIRATA ----------
+    // ---------- SECRETO 2: LAS AZOTEAS BAJO LA LLUVIA ----------
     {
-      name: "LA ISLA DEL CAPITÁN PIRATA",
+      name: "LAS AZOTEAS BAJO LA LLUVIA",
       shortName: "SECRETO 2",
-      theme: "sky",
+      theme: "azoteas",
       track: 5,
       width: 2100,
       height: 540,
@@ -1330,8 +1330,8 @@ function buildLevels() {
       spikes: [],
       enemies: [],
       boss: {
-        name: "Capitán Pirata", kind: "pirata", attack: "burbuja", every: 70,
-        x: 1600, y: 356, w: 56, h: 84,
+        name: "Sario", kind: "sario", attack: "fuego", every: 70,
+        x: 1600, y: 350, w: 96, h: 90,
         min: 1180, max: 1900, vx: 2.4,
         hp: 5, maxHp: 5, alive: true, hurtTimer: 0
       },
@@ -1562,6 +1562,24 @@ function drawBackground(theme) {
       ctx.lineTo(mx + 220, H);
       ctx.fill();
     }
+  } else if (theme === "azoteas") {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#111827");
+    g.addColorStop(1, "#4b5d78");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    for (let i = -1; i < 8; i++) {
+      const bx = i * 160 - (cx * 0.3) % 160;
+      const n = ((i + Math.floor((cx * 0.3) / 160)) % 4 + 4) % 4;
+      const top = 230 + n * 38;
+      ctx.fillStyle = "#1f2937";
+      ctx.fillRect(bx, top, 130, H - top);
+      ctx.fillRect(bx + 60, top - 30, 4, 30);
+      ctx.fillStyle = "#fde68a";
+      for (let k = 0; k < 9; k++) if ((k + n) % 4) ctx.fillRect(bx + 18 + (k % 3) * 38, top + 18 + Math.floor(k / 3) * 36, 16, 18);
+    }
+    ctx.fillStyle = "rgba(207, 232, 255, 0.55)";
+    for (let i = 0; i < 90; i++) ctx.fillRect(((i * 137 - frameTime * 2) % W + W) % W, (i * 83 + frameTime * 11) % H, 2, 14);
   } else if (theme === "ruinas") {
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, "#1a0a0a");
@@ -1701,6 +1719,13 @@ function drawPlatform(p, theme) {
     ctx.fillRect(x, y, p.w, 10);
     ctx.fillStyle = "#adb5bd";
     ctx.fillRect(x, y, p.w, 3);
+  } else if (theme === "azoteas") {
+    ctx.fillStyle = "#374151";
+    ctx.fillRect(x, y + 8, p.w, p.h - 8);
+    ctx.fillStyle = "#9ca3af";
+    ctx.fillRect(x, y, p.w, 10);
+    ctx.fillStyle = "#fde68a";
+    for (let i = 20; i < p.w - 16; i += 52) ctx.fillRect(x + i, y + 40, 14, p.h > 40 ? 18 : 0);
   } else if (theme === "ruinas") {
     ctx.fillStyle = "#3d3438";
     ctx.fillRect(x, y + 8, p.w, p.h - 8);
@@ -1861,6 +1886,34 @@ function drawBoss(b) {
   const y = Math.round(b.y);
   const box = (color, dx, dy, w, h) => { ctx.fillStyle = color; ctx.fillRect(x + dx, y + dy, w, h); };
 
+  if (b.kind === "sario") {
+    // T-rex con mostacho, mirando hacia ella
+    ctx.save();
+    ctx.translate(x + b.w / 2, y);
+    if (player.x > b.x + b.w / 2) ctx.scale(-1, 1);
+    const r = (color, dx, dy, w, h) => { ctx.fillStyle = color; ctx.fillRect(dx, dy, w, h); };
+    const step = Math.sin(frameTime * 0.2) * 4;
+    r("#4f772d", 18, 40, 28, 22);
+    r("#4f772d", 42, 34, 18, 14);
+    r("#4f772d", 56, 26, 10, 12);
+    r("#6a994e", -16, 30, 46, 40);
+    r("#c5d86d", -16, 42, 20, 28);
+    r("#6a994e", -46, 0, 44, 30);
+    r("#6a994e", -20, 24, 20, 12);
+    r("#ffffff", -38, 7, 10, 9);
+    r("#111111", -37, 9, 5, 6);
+    r("#111111", -44, 17, 20, 6);
+    r("#111111", -48, 13, 7, 6);
+    r("#111111", -24, 13, 7, 6);
+    r("#ffffff", -42, 24, 4, 5);
+    r("#ffffff", -34, 24, 4, 5);
+    r("#4f772d", -26, 46, 14, 7);
+    r("#386641", -12, 68, 14, 22 - Math.max(0, step));
+    r("#386641", 14, 68, 14, 22 - Math.max(0, -step));
+    ctx.restore();
+    return;
+  }
+
   if (b.kind === "nubarron") { drawVillain(x + 4, y + 10); return; }
   if (b.kind === "cherry") {
     // Hombre delgado, traje mitad negro y mitad blanco
@@ -2010,6 +2063,13 @@ function updateShots(dt) {
       if (b.attack === "cereza") {
         level.shots.push({ type: "cereza", x: cx, y: b.y + b.h - 36, tx: player.x + player.w / 2, ty: player.y + player.h / 2, t: 0 });
       }
+      if (b.attack === "fuego") {
+        // La bola sale de la boca y vuela recto hacia ella
+        const mx = cx + dir * 40, my = b.y + 22;
+        const dx = player.x + player.w / 2 - mx, dy = player.y + player.h / 2 - my;
+        const d = Math.max(1, Math.hypot(dx, dy));
+        level.shots.push({ type: "fuego", x: mx - 13, y: my - 13, w: 26, h: 26, vx: dx / d * 4.4, vy: dy / d * 4.4, t: 0 });
+      }
       if (b.attack === "estrella") level.shots.push({ type: "estrella", x: player.x, y: -30, w: 28, h: 28, vx: 0, vy: 5, t: 0 });
       if (b.attack === "pantallazo") level.shots.push({ type: "pantallazo", x: cx + dir * 30 - 22, y: 406, w: 44, h: 14, vx: dir * 5, vy: -0, t: 0, fromY: b.y + 16 });
       if (b.attack === "burbuja") {
@@ -2081,6 +2141,15 @@ function drawShots() {
         ctx.fillStyle = "#fff3b0";
         for (let y = 0; y < 440; y += 40) ctx.fillRect(x + (y % 80 ? 8 : 18), y, 16, 44);
       }
+    } else if (o.type === "fuego") {
+      const flick = Math.floor(o.t / 4) % 2 * 4;
+      ctx.fillStyle = "#e85d04";
+      ctx.fillRect(x + 3, o.y + 3, 20, 20);
+      ctx.fillRect(x + 7, o.y - flick, 12, 26 + flick * 2);
+      ctx.fillStyle = "#ffba08";
+      ctx.fillRect(x + 7, o.y + 7, 12, 12);
+      ctx.fillStyle = "#fff3b0";
+      ctx.fillRect(x + 10, o.y + 10, 6, 6);
     } else if (o.type === "estrella") {
       ctx.fillStyle = "#ffd166";
       ctx.fillRect(x + 10, o.y, 8, 28);
