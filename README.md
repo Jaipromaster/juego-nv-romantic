@@ -15,6 +15,7 @@ Videojuego de plataformas 2D estilo retro NES (8 bits) optimizado para navegador
 ## Características
 
 - **5 niveles completos**: *El Bosque de los Recuerdos*, *El Valle de las Promesas*, *La Playa de los Suspiros*, *El Cielo de los Deseos* y *El Castillo donde te Espero*.
+- **Niveles secretos** al terminar la historia con todas las cartas.
 - **25 cartas románticas** (5 por nivel) con progreso guardado automáticamente en `localStorage` y álbum para volver a leerlas.
 - **Optimizado para Android**: controles táctiles multitouch, modo horizontal obligatorio y audio chiptune con Web Audio API.
 - **Compatible con PC**:
