@@ -976,6 +976,7 @@ let unlockedLevel = 0;
 let storyDone = false;
 let secretsOpen = false;
 let secretsBeaten = new Set();
+const XMAS_OPENS = new Date(2026, 11, 24, 20, 0).getTime(); // 24 de diciembre, 8 p. m.
 
 // Los secretos se abren al terminar la historia y reunir las 25 cartas.
 // Si el guardado perdió la marca storyDone, las 25 cartas permiten recuperar el desbloqueo.
@@ -989,7 +990,7 @@ function checkSecrets() {
     writeSave();
   }
   document.querySelectorAll(".btn-secret").forEach(b => b.classList.toggle("hidden", !(secretsOpen || forced)));
-  const xmas = secretsBeaten.size >= 3 || (typeof location !== "undefined" && location.search.includes("navidad"));
+  const xmas = secretsBeaten.size >= 3 || Date.now() >= XMAS_OPENS || (typeof location !== "undefined" && location.search.includes("navidad"));
   document.querySelectorAll(".btn-xmas").forEach(b => b.classList.toggle("hidden", !xmas));
   return justOpened;
 }
@@ -1414,6 +1415,11 @@ function buildLevels() {
       checkpoint: { x: 3000, y: 400, active: false },
       exit: { x: -500, y: 344, w: 64, h: 96, open: false },
       gift: { x: 5860 },
+      items: [
+        { kind: "gorro", name: "un gorrito de Santa", x: 1800, y: 204, taken: false },
+        { kind: "guantes", name: "unos guantes", x: 3150, y: 214, taken: false },
+        { kind: "bufanda", name: "una bufanda", x: 4470, y: 204, taken: false }
+      ],
       platforms: [
         { x: 0, y: 440, w: 700, h: 120 },
         { x: 790, y: 440, w: 520, h: 120 },
@@ -1972,6 +1978,23 @@ function drawGirlSprite(x, y, facing, state, animTimer, isHurtBlink = false) {
   } else {
     ctx.fillRect(-6 - walkOffset * 0.5, 32, 5, 10);
     ctx.fillRect(2 + walkOffset * 0.5, 32, 5, 10);
+  }
+
+  for (const it of (level && level.items) || []) {
+    if (!it.taken) continue;
+    const r = (c, dx, dy, w, h) => { ctx.fillStyle = c; ctx.fillRect(dx, dy, w, h); };
+    if (it.kind === "gorro") {
+      r("#d62828", -8, -6, 16, 7);
+      r("#d62828", -11, -10, 10, 6);
+      r("#ffffff", -10, 0, 20, 4);
+      r("#ffffff", -15, -9, 6, 6);
+    } else if (it.kind === "bufanda") {
+      r("#2a9d8f", -9, 16, 19, 5);
+      r("#2a9d8f", -12, 19, 5, 12);
+      r("#e9f5f3", -12, 27, 5, 2);
+    } else {
+      r("#8338ec", walkOffset * 0.4, 25, 7, 6);
+    }
   }
 
   ctx.restore();
@@ -2676,6 +2699,14 @@ function updatePlaying(dtScale = 1) {
   }
 
   updateShots(dtScale);
+  for (const it of level.items || []) {
+    if (!it.taken && aabb(player, { x: it.x, y: it.y, w: 30, h: 30 })) {
+      it.taken = true;
+      Sound.sfxVictory();
+      spawnParticles(it.x + 15, it.y + 15, "#ffd166", 16, true);
+      showToast(`🎁 ¡Encontraste ${it.name}!`, 2200);
+    }
+  }
   if (level.gift && player.onGround && player.x > level.gift.x - 110) {
     startGiftScene();
     return;
@@ -2796,6 +2827,22 @@ function renderGame() {
   for (const e of level.enemies) drawEnemy(e);
   if (level.boss) drawBoss(level.boss);
   drawShots();
+  for (const it of level.items || []) {
+    if (it.taken) continue;
+    const x = it.x - camera.x, y = it.y + Math.sin(frameTime * 0.08 + it.x) * 4;
+    ctx.fillStyle = "rgba(255, 209, 102, 0.3)";
+    ctx.beginPath();
+    ctx.arc(x + 15, y + 15, 26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#2d6a4f";
+    ctx.fillRect(x + 3, y + 10, 24, 20);
+    ctx.fillStyle = "#40916c";
+    ctx.fillRect(x, y + 6, 30, 7);
+    ctx.fillStyle = "#e63946";
+    ctx.fillRect(x + 12, y + 6, 6, 24);
+    ctx.fillRect(x + 7, y, 7, 6);
+    ctx.fillRect(x + 16, y, 7, 6);
+  }
   if (level.gift) drawGiftBox(level.gift.x - camera.x, 0);
 
   // Estado de animación de la protagonista
@@ -4095,6 +4142,7 @@ document.getElementById("btn-resume").addEventListener("click", () => {
 });
 document.getElementById("btn-restart-level").addEventListener("click", () => startLevel(currentLevelIndex));
 document.getElementById("btn-back-menu").addEventListener("click", () => {
+  checkSecrets();
   gameState = "menu";
   pausedFrom = "playing";
   document.getElementById("btn-skip-intro").classList.add("hidden");
@@ -4173,6 +4221,7 @@ function loop(timestamp = 0) {
 window.onload = function () {
   loadSave();
   checkSecrets();
+  setInterval(checkSecrets, 30000); // por si la página queda abierta hasta el 24
   levels = buildLevels();
   level = levels[0];
   updateHUD();
