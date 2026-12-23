@@ -2302,6 +2302,7 @@ function startLevel(index) {
   level = levels[index];
   level.shots = [];
   pausedFrom = "playing";
+  document.getElementById("btn-skip-intro").classList.add("hidden");
   if (level.boss && level.boss.kind === "nimbo") {
     level.boss.count = 0;
     setTimeout(() => showToast("NIMBO: ¿Creíste que la lluvia era casualidad?", 3200), 2400);
@@ -2994,13 +2995,7 @@ function updateAir(dt) {
   });
 
   if (air.falling) {
-    air.falling += dt;
-    air.nimboY += 4 * dt;
-    air.x += 1.5 * dt;
-    if (air.falling > 170) {
-      document.getElementById("btn-back-menu").click();
-      showToast("¡Venciste a Nimbo! Lo completaste TODO, mi amorcito ♥", 4500);
-    }
+    updateFinale(dt);
     return;
   }
 
@@ -3137,6 +3132,10 @@ function renderAir() {
   const W = WORLD_W, H = WORLD_H;
   const intro = gameState === "air_intro" || (gameState === "paused" && pausedFrom === "air_intro");
   camera.x = 0;
+  if (!intro && air.falling) {
+    renderFinale();
+    return;
+  }
   if (intro) {
     drawBackground("bosquelluvia");
     drawPlatform({ x: 0, y: 440, w: W, h: 120 }, "bosquelluvia");
@@ -3303,6 +3302,213 @@ function finalAttack() {
     air.dash = 0.01;
     air.dashY = Math.max(80, Math.min(390, air.y - 25));
     showToast("¡EMBESTIDA! Quítate de su altura", 1100);
+  }
+}
+
+/* =====================================================================
+   CINEMÁTICA DE LA VICTORIA: ROSALINDA APRENDE A VOLAR
+   ===================================================================== */
+const FINALE_END = 1600;
+
+function endFinale() {
+  document.getElementById("btn-skip-intro").classList.add("hidden");
+  document.getElementById("btn-back-menu").click();
+  showToast("¡Lo completaste TODO, mi amorcito! ♥", 4500);
+}
+
+function updateFinale(dt) {
+  const before = air.falling;
+  air.falling += dt;
+  const at = n => before < n && air.falling >= n;
+  if (before <= 1) {
+    air.bx = air.x;
+    air.by = air.y;
+    air.balls = [];
+    air.hearts = [];
+    document.getElementById("touch-controls").classList.remove("active");
+    const skip = document.getElementById("btn-skip-intro");
+    skip.textContent = "SALTAR ▶▶";
+    skip.classList.remove("hidden");
+    showToast("NIMBO: ¡Al menos me llevo su avión!", 1700);
+  }
+  if (at(100)) {
+    for (const c of ["#ff7b00", "#ffd000", "#adb5bd"]) spawnParticles(air.bx + 45, air.by + 10, c, 24);
+    spawnParticles(air.nimboX + 28, air.nimboY + 40, "#e0f2fe", 30);
+    Sound.sfxHurt();
+    vibrateSubtle(120);
+  }
+  if (at(170)) showToast("JAIME: ¡Rosalinda!", 1500);
+  if (at(300)) {
+    Sound.sfxVictory();
+    showToast("ROSALINDA: ¡No pienso perderte otra vez!", 2200);
+  }
+  if (at(480)) showToast("JAIME: ¡Estás volando, mi amorcito!", 2400);
+  if (at(720)) showToast("ROSALINDA: Ahora me toca rescatarte a mí ♥", 2600);
+  if (at(960)) showToast("JAIME: Mira... nuestra casita.", 2200);
+  if (at(1280)) {
+    Sound.sfxVictory();
+    showToast("Te amo, mi pequeña coquetita ♥", 2800);
+  }
+  if (air.falling > FINALE_END) endFinale();
+}
+
+function renderFinale() {
+  const W = WORLD_W, H = WORLD_H, t = air.falling;
+  const clamp = v => Math.max(0, Math.min(1, v));
+  const mix = (a, b, k) => a + (b - a) * k;
+  const rgb = (a, b, k) => `rgb(${a.map((v, i) => Math.round(mix(v, b[i], k))).join(",")})`;
+  const storm = clamp((t - 600) / 300);
+
+  // Cielo: del atardecer al nublado con lluvia
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, rgb([62, 41, 110], [45, 55, 72], storm));
+  g.addColorStop(1, rgb([255, 166, 120], [130, 145, 165], storm));
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  if (storm < 1) {
+    ctx.globalAlpha = 1 - storm;
+    ctx.fillStyle = "#ffe066";
+    ctx.beginPath();
+    ctx.arc(760, 320, 56, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  const rising = t < 360 ? t * 6 : 0;
+  ctx.fillStyle = storm > 0.5 ? "rgba(80, 92, 112, 0.85)" : "rgba(255, 255, 255, 0.4)";
+  for (let i = 0; i < 12; i++) {
+    const x = ((i * 190 - t * (t > 480 ? 3 : 0.5)) % (W + 240) + W + 240) % (W + 240) - 160;
+    const y = ((60 + (i * 97) % 420 - rising) % 480 + 480) % 480;
+    ctx.fillRect(x, y, 150, 30);
+    ctx.fillRect(x + 30, y - 18, 80, 22);
+  }
+
+  // Horizonte y suelo que aparecen al final del vuelo
+  const land = clamp((t - 760) / 200);
+  if (land > 0) {
+    const gy = mix(H + 140, 440, land);
+    ctx.fillStyle = "#2f5d46";
+    for (let i = -1; i < 8; i++) {
+      const hx = i * 180 - (Math.min(t, 1100) * 1.5) % 180;
+      ctx.beginPath();
+      ctx.arc(hx + 90, gy + 30, 100, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = "#40916c";
+    ctx.fillRect(0, gy, W, H);
+  }
+
+  // La casita
+  const houseX = mix(W + 80, 640, clamp((t - 900) / 220));
+  if (t > 900) {
+    const box = (c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(houseX + x, y, w, h); };
+    box("#f4d35e", 0, 320, 180, 120);
+    ctx.fillStyle = "#c1121f";
+    ctx.beginPath();
+    ctx.moveTo(houseX - 24, 324);
+    ctx.lineTo(houseX + 90, 236);
+    ctx.lineTo(houseX + 204, 324);
+    ctx.fill();
+    box("#7f4f24", 24, 362, 46, 78);
+    box("#ffd166", 58, 400, 6, 6);
+    box("#fff3b0", 100, 352, 52, 40);
+    box("#7f4f24", 124, 352, 4, 40);
+    box("#7f4f24", 100, 370, 52, 4);
+    box("#6c757d", 132, 246, 20, 44);
+    drawHeartPixel(houseX + 90, 292, 3, "#ff4d8d");
+  }
+
+  // Nimbo se desvanece
+  if (t < 200) {
+    ctx.globalAlpha = 1 - clamp((t - 100) / 90);
+    drawBoss({ kind: "nimbo", alive: true, x: air.nimboX, y: air.nimboY, w: 56, h: 84, hurtTimer: 0 });
+    ctx.globalAlpha = 1;
+  }
+
+  const person = (draw, cx, cy, angle) => {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.scale(2, 2);
+    draw();
+    ctx.restore();
+  };
+  const her = (cx, cy, angle = 0, state = "idle") => person(() => drawGirlSprite(-14, -21, 1, state, frameTime), cx, cy, angle);
+  const him = (cx, cy, angle = 0, facing = -1) => person(() => drawBoySprite(-14, -21, facing), cx, cy, angle);
+  const aura = (cx, cy) => {
+    for (const [r, a] of [[74, 0.12], [56, 0.18], [40, 0.25]]) {
+      ctx.fillStyle = `rgba(255, 214, 102, ${a})`;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r + Math.sin(frameTime * 0.2) * 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  };
+
+  if (t < 100) {
+    drawPlane(air.bx, air.by, true, "#2563eb", true);
+    const k = clamp((t - 50) / 50);
+    if (k > 0) {
+      ctx.fillStyle = "rgba(186, 230, 253, 0.85)";
+      ctx.beginPath();
+      ctx.arc(mix(air.nimboX, air.bx + 45, k), mix(air.nimboY + 40, air.by + 10, k), 46, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (t < 360) {
+    // Los dos caen
+    const k = clamp((t - 100) / 200);
+    her(mix(air.bx + 30, 360, k), mix(air.by, 230, k) + Math.sin(t * 0.08) * 8, t < 300 ? Math.sin(t * 0.05) * 0.8 : 0);
+    him(mix(air.bx + 80, 580, k), mix(air.by, 360, k), t * 0.07);
+    if (t >= 300) {
+      aura(360, 230);
+      her(360, 230);
+    }
+  } else if (t < 480) {
+    // Ella vuela hasta él
+    const k = clamp((t - 360) / 110);
+    const hx = mix(360, 560, k), hy = mix(230, 340, k);
+    aura(hx, hy);
+    him(580, 360, t * 0.07 * (1 - k) - Math.PI / 2 * k);
+    her(hx, hy, 0.35 * (1 - k), "run");
+  } else if (t < 1150) {
+    // Lo lleva en brazos hacia el horizonte y bajan junto a la casita
+    const k = clamp((t - 480) / 200);
+    const down = clamp((t - 1000) / 150);
+    const cx = mix(mix(560, 420, k), 560, down);
+    const cy = mix(mix(340, 230, k) + Math.sin(t * 0.04) * 10, 398, down);
+    if (down < 1) aura(cx, cy);
+    her(cx, cy);
+    him(cx + 8, cy + 6, -Math.PI / 2);
+    ctx.fillStyle = "#f2c6a0";
+    ctx.fillRect(cx - 14, cy + 12, 44, 7);
+  } else {
+    // Frente a su casita: el beso
+    const k = clamp((t - 1180) / 90);
+    const enter = clamp((t - 1430) / 80);
+    const door = houseX + 47;
+    ctx.globalAlpha = 1 - enter;
+    her(mix(mix(510, 548, k), door, enter), 398, 0, k < 1 ? "walk" : "idle");
+    him(mix(mix(630, 590, k), door, enter), 398);
+    ctx.globalAlpha = 1;
+    if (k >= 1 && t < 1430) {
+      drawHeartPixel(560, 318 + Math.sin(t * 0.1) * 6, 8, "#ff4d8d");
+      for (let i = 0; i < 8; i++) drawHeartPixel(450 + i * 34, 350 - ((t * 0.9 + i * 41) % 180), 2, "#ff8fab");
+    }
+  }
+
+  for (const pt of particles) {
+    ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+    ctx.fillStyle = pt.color;
+    ctx.fillRect(pt.x, pt.y, 6, 6);
+  }
+  ctx.globalAlpha = 1;
+
+  if (storm > 0) {
+    ctx.fillStyle = `rgba(207, 232, 255, ${0.6 * storm})`;
+    for (let i = 0; i < 90; i++) ctx.fillRect(((i * 137 - frameTime * 2) % W + W) % W, (i * 83 + frameTime * 11) % H, 2, 14);
+  }
+  const fade = clamp((t - 1540) / 60);
+  if (fade > 0) {
+    ctx.fillStyle = `rgba(13, 8, 20, ${fade})`;
+    ctx.fillRect(0, 0, W, H);
   }
 }
 
@@ -3599,7 +3805,8 @@ window.addEventListener("resize", () => {
 document.getElementById("btn-play").addEventListener("click", startIntro);
 document.getElementById("btn-skip-intro").addEventListener("click", () => {
   if (gameState === "epilogue") endEpilogue();
-  else endIntro();
+  else if (gameState === "air" && air.falling) endFinale();
+  else if (gameState === "intro") endIntro();
 });
 document.getElementById("gameCanvas").addEventListener("pointerdown", advanceIntro);
 document.querySelectorAll("[data-level]").forEach(btn => {
@@ -3643,6 +3850,7 @@ document.getElementById("btn-restart-level").addEventListener("click", () => sta
 document.getElementById("btn-back-menu").addEventListener("click", () => {
   gameState = "menu";
   pausedFrom = "playing";
+  document.getElementById("btn-skip-intro").classList.add("hidden");
   stopSong();
   Sound.stopMusic();
   document.getElementById("hud").classList.add("hidden");
