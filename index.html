@@ -1395,6 +1395,10 @@ let levels = [];
 let currentLevelIndex = 0;
 let level = null;
 
+// Música exclusiva del combate contra Cíclope
+let cyclopsTheme = null;
+let cyclopsThemeActive = false;
+
 let camera = { x: 0, y: 0 };
 let particles = [];
 let floatingHearts = [];
@@ -2125,6 +2129,12 @@ function drawExitPortal(exit) {
 // Ataques de los jefes
 function updateShots(dt) {
   const b = level.boss;
+  // La canción especial entra solo cuando Cíclope está activo y cerca del jugador.
+  if (b && b.alive && b.kind === "cherry" && Math.abs(player.x - b.x) < 620) {
+    startCyclopsTheme();
+  } else if (cyclopsThemeActive) {
+    stopCyclopsTheme(true);
+  }
   if (b && b.alive && Math.abs(player.x - b.x) < 620) {
     b.shotTimer = (b.shotTimer || 0) + dt;
     if (b.shotTimer >= b.every) {
@@ -2268,7 +2278,37 @@ function drawShots() {
 /* =====================================================================
    8. LÓGICA DE JUEGO Y ACTUALIZACIÓN
    ===================================================================== */
+function startCyclopsTheme() {
+  if (!cyclopsTheme) {
+    cyclopsTheme = new Audio("./soy-lo-que-soy.mp3");
+    cyclopsTheme.loop = true;
+    cyclopsTheme.volume = 0.75;
+  }
+  if (!cyclopsThemeActive) {
+    cyclopsThemeActive = true;
+    Sound.stopMusic();
+    cyclopsTheme.currentTime = 0;
+    cyclopsTheme.play().catch(() => {
+      // Si el navegador bloquea la reproducción, se reintentará en el siguiente ciclo.
+      cyclopsThemeActive = false;
+    });
+  }
+}
+
+function stopCyclopsTheme(resumeLevelMusic = false) {
+  if (cyclopsTheme) {
+    cyclopsTheme.pause();
+    cyclopsTheme.currentTime = 0;
+  }
+  const wasActive = cyclopsThemeActive;
+  cyclopsThemeActive = false;
+  if (resumeLevelMusic && wasActive && level && gameState === "playing") {
+    Sound.startMusic(level.track);
+  }
+}
+
 function startLevel(index) {
+  stopCyclopsTheme(false);
   stopSong();
   tryEnterFullscreenAndLandscape();
   currentLevelIndex = index;
