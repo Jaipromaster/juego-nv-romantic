@@ -962,11 +962,17 @@ let unlockedLevel = 0;
 let storyDone = false;
 let secretsOpen = false;
 
-// Los secretos se abren al terminar la historia con las 25 cartas, y ya no se vuelven a cerrar
+// Los secretos se abren al terminar la historia y reunir las 25 cartas.
+// Si el guardado perdió la marca storyDone, las 25 cartas permiten recuperar el desbloqueo.
 function checkSecrets() {
   const forced = typeof location !== "undefined" && location.search.includes("secretos");
-  const justOpened = !secretsOpen && storyDone && foundLetters.size >= 25;
-  if (justOpened) secretsOpen = true;
+  const hasAllLetters = foundLetters.size >= 25;
+  const justOpened = !secretsOpen && hasAllLetters && (storyDone || hasAllLetters);
+  if (justOpened) {
+    secretsOpen = true;
+    storyDone = true;
+    writeSave();
+  }
   document.querySelectorAll(".btn-secret").forEach(b => b.classList.toggle("hidden", !(secretsOpen || forced)));
   return justOpened;
 }
