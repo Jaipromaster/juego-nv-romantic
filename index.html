@@ -1916,29 +1916,45 @@ function drawBoss(b) {
   const box = (color, dx, dy, w, h) => { ctx.fillStyle = color; ctx.fillRect(x + dx, y + dy, w, h); };
 
   if (b.kind === "sario") {
-    // T-rex con mostacho, mirando hacia ella
+    // Sario con apariencia de Mario clásico en pixel art; conserva su lógica y ataques
     ctx.save();
-    ctx.translate(x + b.w / 2, y);
+    ctx.translate(x + b.w / 2, y + b.h);
     if (player.x > b.x + b.w / 2) ctx.scale(-1, 1);
     const r = (color, dx, dy, w, h) => { ctx.fillStyle = color; ctx.fillRect(dx, dy, w, h); };
-    const step = Math.sin(frameTime * 0.2) * 4;
-    r("#4f772d", 18, 40, 28, 22);
-    r("#4f772d", 42, 34, 18, 14);
-    r("#4f772d", 56, 26, 10, 12);
-    r("#6a994e", -16, 30, 46, 40);
-    r("#c5d86d", -16, 42, 20, 28);
-    r("#6a994e", -46, 0, 44, 30);
-    r("#6a994e", -20, 24, 20, 12);
-    r("#ffffff", -38, 7, 10, 9);
-    r("#111111", -37, 9, 5, 6);
-    r("#111111", -44, 17, 20, 6);
-    r("#111111", -48, 13, 7, 6);
-    r("#111111", -24, 13, 7, 6);
-    r("#ffffff", -42, 24, 4, 5);
-    r("#ffffff", -34, 24, 4, 5);
-    r("#4f772d", -26, 46, 14, 7);
-    r("#386641", -12, 68, 14, 22 - Math.max(0, step));
-    r("#386641", 14, 68, 14, 22 - Math.max(0, -step));
+    const step = Math.sin(frameTime * 0.2) * 3;
+    // Zapatos marrones y piernas
+    r("#6b3f20", -13, -5, 11, 5);
+    r("#6b3f20", 3, -5, 11, 5);
+    r("#1d4ed8", -11, -15, 8, 11 - Math.max(0, step));
+    r("#1d4ed8", 3, -15, 8, 11 - Math.max(0, -step));
+    // Overol azul
+    r("#2563eb", -13, -30, 26, 17);
+    r("#1e40af", -13, -23, 7, 10);
+    r("#1e40af", 6, -23, 7, 10);
+    r("#facc15", -8, -29, 4, 4);
+    r("#facc15", 4, -29, 4, 4);
+    // Camisa roja y brazos
+    r("#e11d48", -12, -40, 24, 11);
+    r("#e11d48", -18, -38, 6, 13);
+    r("#e11d48", 12, -38, 6, 13);
+    r("#f8fafc", -19, -26, 7, 5);
+    r("#f8fafc", 12, -26, 7, 5);
+    // Rostro, orejas, cabello y gorra roja con la M
+    r("#e8ad78", -10, -51, 20, 12);
+    r("#e8ad78", -13, -47, 4, 7);
+    r("#e8ad78", 9, -47, 4, 7);
+    r("#5b2c1b", -10, -53, 7, 5);
+    r("#5b2c1b", 5, -53, 6, 5);
+    r("#dc2626", -13, -61, 26, 8);
+    r("#ef4444", -9, -66, 20, 6);
+    r("#ffffff", -4, -64, 9, 5);
+    r("#dc2626", -2, -63, 5, 3);
+    // Ojos y bigote característico
+    r("#111827", -6, -47, 3, 4);
+    r("#111827", 5, -47, 3, 4);
+    r("#4b2418", -8, -42, 8, 4);
+    r("#4b2418", 0, -42, 9, 4);
+    r("#e8ad78", -2, -40, 5, 3);
     ctx.restore();
     return;
   }
