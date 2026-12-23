@@ -967,7 +967,7 @@ let secretsOpen = false;
 function checkSecrets() {
   const forced = typeof location !== "undefined" && location.search.includes("secretos");
   const hasAllLetters = foundLetters.size >= 25;
-  const justOpened = !secretsOpen && hasAllLetters && (storyDone || hasAllLetters);
+  const justOpened = !secretsOpen && hasAllLetters;
   if (justOpened) {
     secretsOpen = true;
     storyDone = true;
