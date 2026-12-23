@@ -1975,16 +1975,13 @@ function updateShots(dt) {
       const dir = player.x < cx ? -1 : 1;
       if (b.attack === "rayo") level.shots.push({ type: "rayo", x: player.x - 6, y: 0, w: 40, h: 440, t: 0 });
       if (b.attack === "optic") {
-        // El visor está en el centro del rostro; el disparo sale desde ahí
-        // y viaja horizontalmente hacia el lado donde está el jugador.
-        const originX = cx;
+        // El rayo nace en el visor y se extiende hacia la protagonista.
+        const originX = cx + dir * 13;
         const beamY = b.y + 21;
-        const endX = dir > 0 ? level.width : 0;
-        const startX = Math.min(originX, endX);
+        const maxW = Math.abs(player.x + player.w / 2 - originX) + 80;
         level.shots.push({
-          type: "optic", x: startX, y: beamY,
-          w: Math.max(1, Math.abs(endX - originX)), h: 18,
-          originX, dir, vx: 0, vy: 0, t: 0
+          type: "optic", x: originX, y: beamY,
+          w: 0, maxW, h: 18, originX, dir, vx: 0, vy: 0, t: 0
         });
       }
       if (b.attack === "estrella") level.shots.push({ type: "estrella", x: player.x, y: -30, w: 28, h: 28, vx: 0, vy: 5, t: 0 });
@@ -2000,12 +1997,17 @@ function updateShots(dt) {
   for (const o of level.shots || []) {
     o.t += dt;
     if (o.type !== "rayo") { o.x += o.vx * dt; o.y += o.vy * dt; }
+    if (o.type === "optic") {
+      // Tras la carga, el haz crece desde el visor hacia fuera.
+      o.w = Math.min(o.maxW, Math.max(0, (o.t - 18) * 34));
+      o.x = o.dir > 0 ? o.originX : o.originX - o.w;
+    }
     // El rayo avisa durante 55 cuadros antes de caer
     const active = o.type === "rayo" ? (o.t > 55 && o.t < 75)
-      : o.type === "optic" ? (o.t > 24 && o.t < 44)
+      : o.type === "optic" ? (o.t > 20 && o.t < 44)
       : (o.type !== "pantallazo" || o.t >= 12);
-    const hit = { x: o.x + 4, y: o.y + 4, w: o.w - 8, h: o.h - 8 };
-    if (active && aabb(player, hit)) hurtPlayer();
+    const hit = { x: o.x + 4, y: o.y + 4, w: Math.max(0, o.w - 8), h: o.h - 8 };
+    if (active && hit.w > 0 && aabb(player, hit)) hurtPlayer();
   }
   level.shots = level.shots.filter(o => o.t < (o.type === "rayo" ? 75 : o.type === "optic" ? 48 : 240) && o.y < WORLD_H);
 }
@@ -2016,25 +2018,28 @@ function drawShots() {
     if (o.type === "optic") {
       // Destello de carga en el visor antes del disparo
       const beamY = o.y;
-      if (o.t <= 24) {
-        // Destello concentrado justo delante del visor de Cíclope.
-        const eyeX = Math.round((o.originX || o.x) - camera.x);
-        const pulse = Math.floor(o.t / 3) % 2;
-        ctx.fillStyle = pulse ? "rgba(255, 30, 65, 0.35)" : "rgba(255, 30, 65, 0.7)";
-        ctx.fillRect(eyeX - 5, beamY - 5, 10, 28);
-        ctx.fillStyle = pulse ? "#ff263f" : "#ff9aa8";
-        ctx.fillRect(eyeX - 3, beamY + 2, 7, 12);
+      const eyeX = Math.round((o.originX || o.x) - camera.x);
+      if (o.t <= 20) {
+        // El visor se ilumina y concentra energía antes del disparo.
+        const pulse = Math.floor(o.t / 2) % 2;
+        ctx.fillStyle = pulse ? "rgba(255, 20, 55, 0.55)" : "rgba(255, 20, 55, 0.9)";
+        ctx.fillRect(eyeX - 7, beamY - 7, 14, 30);
+        ctx.fillStyle = "#ff263f";
+        ctx.fillRect(eyeX - 4, beamY + 1, 8, 15);
         ctx.fillStyle = "#ffffff";
-        ctx.fillRect(eyeX - 2, beamY + 5, 4, 6);
+        ctx.fillRect(eyeX - 2, beamY + 5, 4, 7);
       } else {
-        ctx.fillStyle = "rgba(255, 20, 55, 0.28)";
-        ctx.fillRect(x, beamY - 5, o.w, o.h + 10);
-        ctx.fillStyle = "#ff173d";
+        // Haz rojo intenso con núcleo blanco, creciendo desde el visor.
+        ctx.fillStyle = "rgba(255, 20, 55, 0.38)";
+        ctx.fillRect(x, beamY - 7, o.w, o.h + 14);
+        ctx.fillStyle = "#e60026";
         ctx.fillRect(x, beamY, o.w, o.h);
+        ctx.fillStyle = "#ff536b";
+        ctx.fillRect(x, beamY + 3, o.w, 12);
         ctx.fillStyle = "#fff1f2";
-        ctx.fillRect(x, beamY + 6, o.w, 6);
+        ctx.fillRect(x, beamY + 7, o.w, 5);
         ctx.fillStyle = "#ffffff";
-        ctx.fillRect(x, beamY + 8, o.w, 2);
+        ctx.fillRect(x, beamY + 9, o.w, 2);
       }
     } else if (o.type === "rayo") {
       if (o.t <= 55) {
