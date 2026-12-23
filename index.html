@@ -3145,10 +3145,12 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyP" || e.code === "Escape") {
     if (gameState === "playing") {
       gameState = "paused";
+      if (cyclopsTheme) cyclopsTheme.pause();
       document.getElementById("pause-level-name").textContent = level.name;
       showScreen("pause");
     } else if (gameState === "paused") {
       gameState = "playing";
+      if (cyclopsThemeActive && cyclopsTheme) cyclopsTheme.play().catch(() => {});
       showScreen("none");
     }
   }
