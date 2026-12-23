@@ -1276,9 +1276,9 @@ function buildLevels() {
       ]
     },
 
-    // ---------- SECRETO 1: LA COCINA DEL CHEF FURIOSO ----------
+    // ---------- SECRETO 1: EL LUGAR SIN NOMBRE ----------
     {
-      name: "LA COCINA DEL CHEF FURIOSO",
+      name: "EL LUGAR SIN NOMBRE",
       shortName: "SECRETO 1",
       theme: "beach",
       track: 4,
@@ -1299,7 +1299,7 @@ function buildLevels() {
       spikes: [],
       enemies: [],
       boss: {
-        name: "Chef Furioso", kind: "chef", attack: "sarten", every: 100,
+        name: "Sin Nombre", kind: "tele", attack: "pantallazo", every: 100,
         x: 1600, y: 356, w: 56, h: 84,
         min: 1180, max: 1900, vx: 2.0,
         hp: 4, maxHp: 4, alive: true, hurtTimer: 0
@@ -1828,24 +1828,29 @@ function drawBoss(b) {
   const box = (color, dx, dy, w, h) => { ctx.fillStyle = color; ctx.fillRect(x + dx, y + dy, w, h); };
 
   if (b.kind === "nubarron") { drawVillain(x + 4, y + 10); return; }
-  if (b.kind === "chef" || b.kind === "pirata" || b.kind === "maga") {
+  if (b.kind === "tele" || b.kind === "pirata" || b.kind === "maga") {
     // Personitas, al doble de tamaño, mirando hacia ella
     ctx.save();
     ctx.translate(x + b.w / 2, y + b.h);
     ctx.scale(player.x < b.x ? -2 : 2, 2);
     const r = (color, dx, dy, w, h) => { ctx.fillStyle = color; ctx.fillRect(dx, dy, w, h); };
-    const coat = b.kind === "chef" ? "#f8f9fa" : b.kind === "pirata" ? "#7f1d1d" : "#6d28d9";
+    const coat = b.kind === "tele" ? "#6b7280" : b.kind === "pirata" ? "#7f1d1d" : "#6d28d9";
     r(coat, -9, -24, 18, 14);
     r("#2b2d42", -7, -10, 6, 10);
     r("#2b2d42", 2, -10, 6, 10);
     r("#e0ac85", -7, -36, 14, 12);
     r("#1a1423", 2, -32, 3, 4);
     r("#e0ac85", 7, -22, 7, 4);
-    if (b.kind === "chef") {
-      r("#ffffff", -8, -46, 16, 10);
-      r("#ffffff", -10, -50, 20, 7);
-      r("#4a2c2a", -4, -28, 11, 2);
-      r("#adb5bd", 12, -28, 9, 9);
+    if (b.kind === "tele") {
+      r("#8b5e3c", -12, -46, 24, 22);
+      r("#111827", -9, -43, 18, 16);
+      r("#4ade80", -7, -41, 14, 12);
+      r("#111827", -4, -38, 3, 3);
+      r("#111827", 2, -38, 3, 3);
+      r("#111827", -4, -33, 9, 2);
+      r("#9ca3af", -8, -54, 2, 8);
+      r("#9ca3af", 6, -54, 2, 8);
+      r("#111827", -1, -22, 3, 10);
     } else if (b.kind === "pirata") {
       r("#111827", -12, -40, 24, 5);
       r("#111827", -7, -46, 14, 7);
@@ -1943,7 +1948,7 @@ function updateShots(dt) {
       const dir = player.x < cx ? -1 : 1;
       if (b.attack === "rayo") level.shots.push({ type: "rayo", x: player.x - 6, y: 0, w: 40, h: 440, t: 0 });
       if (b.attack === "estrella") level.shots.push({ type: "estrella", x: player.x, y: -30, w: 28, h: 28, vx: 0, vy: 5, t: 0 });
-      if (b.attack === "sarten") level.shots.push({ type: "sarten", x: cx, y: 412, w: 28, h: 28, vx: dir * 4.2, vy: 0, t: 0 });
+      if (b.attack === "pantallazo") level.shots.push({ type: "pantallazo", x: cx + dir * 30 - 22, y: 406, w: 44, h: 14, vx: dir * 5, vy: -0, t: 0, fromY: b.y + 16 });
       if (b.attack === "burbuja") {
         const dy = (player.y - b.y) / Math.max(60, Math.abs(player.x - cx));
         level.shots.push({ type: "burbuja", x: cx, y: b.y + 10, w: 26, h: 26, vx: dir * 3, vy: dy * 3, t: 0 });
@@ -1956,7 +1961,7 @@ function updateShots(dt) {
     o.t += dt;
     if (o.type !== "rayo") { o.x += o.vx * dt; o.y += o.vy * dt; }
     // El rayo avisa durante 55 cuadros antes de caer
-    const active = o.type !== "rayo" || (o.t > 55 && o.t < 75);
+    const active = o.type === "rayo" ? (o.t > 55 && o.t < 75) : (o.type !== "pantallazo" || o.t >= 12);
     const hit = { x: o.x + 4, y: o.y + 4, w: o.w - 8, h: o.h - 8 };
     if (active && aabb(player, hit)) hurtPlayer();
   }
@@ -1988,14 +1993,12 @@ function drawShots() {
       ctx.arc(x + 13, o.y + 13, 12, 0, Math.PI * 2);
       ctx.stroke();
     } else {
-      ctx.save();
-      ctx.translate(x + 14, o.y + 14);
-      ctx.rotate(o.t * 0.2 * Math.sign(o.vx));
-      ctx.fillStyle = "#495057";
-      ctx.fillRect(-12, -12, 22, 22);
-      ctx.fillStyle = "#212529";
-      ctx.fillRect(10, -3, 14, 6);
-      ctx.restore();
+      // Rayo verde que sale de la pantalla y baja hasta el suelo: se esquiva saltando
+      const y = o.fromY + Math.min(1, o.t / 12) * (o.y - o.fromY);
+      ctx.fillStyle = "#4ade80";
+      ctx.fillRect(x, y, o.w, o.h);
+      ctx.fillStyle = "#f0fdf4";
+      ctx.fillRect(x + 4, y + 4, o.w - 8, 6);
     }
   }
 }
