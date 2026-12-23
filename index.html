@@ -453,6 +453,11 @@
       padding: 8px 10px;
     }
 
+    #screen-love-letter .retro-box { max-height: 100%; overflow-y: auto; }
+    #love-letter { font-family: Georgia, serif; font-size: 17px; line-height: 1.55; text-align: left; margin: 8px 4px 14px; }
+    #love-letter p { margin-bottom: 10px; }
+    #love-letter .firma { text-align: right; font-style: italic; }
+
     #dialogue-box {
       position: absolute;
       top: 14px;
@@ -610,6 +615,22 @@
   </div>
 
   <button class="hud-btn hidden" id="btn-skip-intro">SALTAR INTRO ▶▶</button>
+
+  <!-- CARTA DE JAIME, DESPUÉS DEL BESO -->
+  <div class="overlay hidden" id="screen-love-letter">
+    <div class="retro-box">
+      <div class="title-logo">PARA ROSALINDA ♥</div>
+      <div id="love-letter">
+        <p>Gracias por hacerme sentir tan feliz cada día. Te robaste mi corazón desde la primera vez que te vi, mi amor...</p>
+        <p>El amor que siento por ti es muy sincero. Tú fuiste esa luz que me sacó de la oscuridad. Tú fuiste la primera persona que confió en mí desde que nos conocimos.</p>
+        <p>Tú... <strong>¡TÚ ERES MI HEROÍNA!</strong> Nunca me cansaré de decirlo, mi amorcito. Te amo infinitamente.</p>
+        <p>Prometo dar lo mejor de mí para que seas la chica más afortunada del mundo.</p>
+        <p>Te amo muchísimo, Rosalinda.</p>
+        <p class="firma">— Jaime</p>
+      </div>
+      <button class="retro-btn gold" id="btn-love-close">⌂ MENÚ PRINCIPAL</button>
+    </div>
+  </div>
 
   <!-- PANTALLA FINAL -->
   <div id="screen-ending" class="overlay hidden">
@@ -3312,8 +3333,12 @@ const FINALE_END = 1600;
 
 function endFinale() {
   document.getElementById("btn-skip-intro").classList.add("hidden");
+  // Deja todo como en el menú y muestra la carta encima
   document.getElementById("btn-back-menu").click();
-  showToast("¡Lo completaste TODO, mi amorcito! ♥", 4500);
+  showScreen("none");
+  gameState = "love_letter";
+  document.getElementById("screen-love-letter").classList.remove("hidden");
+  Sound.sfxVictory();
 }
 
 function updateFinale(dt) {
@@ -3803,6 +3828,10 @@ window.addEventListener("resize", () => {
 
 // Botones UI
 document.getElementById("btn-play").addEventListener("click", startIntro);
+document.getElementById("btn-love-close").addEventListener("click", () => {
+  document.getElementById("screen-love-letter").classList.add("hidden");
+  document.getElementById("btn-back-menu").click();
+});
 document.getElementById("btn-skip-intro").addEventListener("click", () => {
   if (gameState === "epilogue") endEpilogue();
   else if (gameState === "air" && air.falling) endFinale();
