@@ -985,18 +985,14 @@ let secretsOpen = false;
 let secretsBeaten = new Set();
 const XMAS_OPENS = new Date(2026, 11, 24, 20, 0).getTime(); // 24 de diciembre, 8 p. m.
 
-// Los secretos se abren al terminar la historia y reunir las 25 cartas.
-// Si el guardado perdió la marca storyDone, las 25 cartas permiten recuperar el desbloqueo.
+// Los secretos requieren terminar la historia y reunir las 25 cartas.
 function checkSecrets() {
-  const forced = typeof location !== "undefined" && location.search.includes("secretos");
-  const hasAllLetters = foundLetters.size >= 25;
-  const justOpened = !secretsOpen && hasAllLetters;
-  if (justOpened) {
-    secretsOpen = true;
-    storyDone = true;
-    writeSave();
-  }
-  document.querySelectorAll(".btn-secret").forEach(b => b.classList.toggle("hidden", !(secretsOpen || forced)));
+  const eligible = storyDone && foundLetters.size >= 25;
+  const justOpened = !secretsOpen && eligible;
+  const changed = secretsOpen !== eligible;
+  secretsOpen = eligible;
+  if (changed) writeSave();
+  document.querySelectorAll(".btn-secret").forEach(b => b.classList.toggle("hidden", !secretsOpen));
   const xmas = secretsBeaten.size >= 3 || Date.now() >= XMAS_OPENS || (typeof location !== "undefined" && location.search.includes("navidad"));
   document.querySelectorAll(".btn-xmas").forEach(b => b.classList.toggle("hidden", !xmas));
   return justOpened;
@@ -2513,6 +2509,7 @@ function stopCyclopsTheme(resumeLevelMusic = false) {
 }
 
 function startLevel(index) {
+  if (index >= 5 && index <= 7 && !(storyDone && foundLetters.size >= 25)) return;
   stopCyclopsTheme(false);
   stopSong();
   tryEnterFullscreenAndLandscape();
