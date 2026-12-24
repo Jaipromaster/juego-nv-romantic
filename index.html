@@ -2112,24 +2112,60 @@ function drawBoss(b) {
   }
 
   if (b.kind === "nimbo") {
-    // Chico de cabello blanco con un cañón de aire en el brazo
+    // Deku en pixel art: traje de héroe, cabello verde, guantes y energía de One For All.
+    // Se conserva el identificador nimbo para no alterar las escenas y la lógica del jefe.
     ctx.save();
     ctx.translate(x + b.w / 2, y + b.h);
     ctx.scale(player.x < b.x ? -2 : 2, 2);
     const r = (color, dx, dy, w, h) => { ctx.fillStyle = color; ctx.fillRect(dx, dy, w, h); };
-    r("#1e3a8a", -7, -12, 5, 12);
-    r("#1e3a8a", 2, -12, 5, 12);
-    r("#2563eb", -9, -27, 18, 16);
-    r("#7c3aed", -3, -27, 6, 16);
-    r("#7c3aed", -12, -26, 4, 20);
-    r("#e0ac85", -6, -38, 12, 11);
-    r("#f8fafc", -8, -43, 15, 7);
-    r("#f8fafc", -8, -37, 4, 8);
-    r("#f8fafc", -4, -46, 4, 4);
-    r("#f8fafc", 3, -45, 4, 3);
-    r("#1a1423", 2, -34, 3, 3);
-    r("#94a3b8", 7, -24, 13, 9);
-    r("#475569", 19, -26, 4, 13);
+    const step = Math.round(Math.sin(frameTime * 0.16) * 2);
+    // Botas rojas, pantalón verde oscuro
+    r("#172c36", -8, -15, 6, 12);
+    r("#172c36", 2, -15, 6, 12);
+    r("#17604e", -7, -16, 5, 10);
+    r("#17604e", 2, -16, 5, 10);
+    r("#c72e3d", -9, -6 + Math.max(0, step), 7, 6 - Math.max(0, step));
+    r("#e6414c", 2, -6 + Math.max(0, -step), 8, 6 - Math.max(0, -step));
+    r("#f1e7cf", -8, -8, 6, 2);
+    r("#f1e7cf", 2, -8, 6, 2);
+    // Traje turquesa con franjas oscuras y cinturón rojo
+    r("#122d37", -10, -29, 20, 15);
+    r("#168b75", -8, -29, 16, 13);
+    r("#27b99b", -7, -27, 5, 8);
+    r("#173e42", -2, -28, 4, 12);
+    r("#d83b48", -9, -17, 18, 3);
+    r("#e5d6b5", -2, -17, 4, 3);
+    r("#168b75", -13, -27, 5, 10);
+    r("#168b75", 8, -27, 5, 10);
+    r("#e8e6d8", -14, -20, 6, 7);
+    r("#e8e6d8", 8, -20, 6, 7);
+    r("#b1c4bd", -14, -15, 6, 3);
+    r("#b1c4bd", 8, -15, 6, 3);
+    // Cuello blanco, rostro y cabello verde despeinado
+    r("#e9e7d8", -8, -32, 16, 5);
+    r("#9bb4ad", -9, -33, 4, 5);
+    r("#9bb4ad", 5, -33, 4, 5);
+    r("#efbc92", -7, -39, 14, 9);
+    r("#efbc92", -9, -36, 3, 4);
+    r("#123c35", -9, -41, 18, 6);
+    r("#123c35", -10, -43, 5, 5);
+    r("#123c35", -3, -42, 5, 4);
+    r("#123c35", 5, -42, 5, 6);
+    r("#218264", -7, -40, 5, 4);
+    r("#218264", 0, -40, 5, 3);
+    r("#173b34", -7, -36, 4, 3);
+    r("#173b34", 3, -36, 4, 3);
+    r("#f8fafc", -6, -36, 2, 1);
+    r("#f8fafc", 4, -36, 2, 1);
+    r("#ba785e", -6, -32, 1, 1);
+    r("#ba785e", 5, -32, 1, 1);
+    // Chispas de One For All alrededor del traje
+    if (Math.floor(frameTime / 5) % 2 === 0) {
+      r("#a7ffdb", -15, -31, 2, 5);
+      r("#a7ffdb", -17, -27, 3, 2);
+      r("#a7ffdb", 14, -25, 2, 5);
+      r("#a7ffdb", 12, -21, 3, 2);
+    }
     ctx.restore();
     return;
   }
