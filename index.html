@@ -557,9 +557,9 @@
         <button class="retro-btn secondary" data-level="2">NIVEL 3</button>
         <button class="retro-btn secondary" data-level="3">NIVEL 4</button>
         <button class="retro-btn secondary" data-level="4">NIVEL 5</button>
-        <button class="retro-btn gold btn-secret hidden" data-level="5">★ SECRETO 1</button>
-        <button class="retro-btn gold btn-secret hidden" data-level="6">★ SECRETO 2</button>
-        <button class="retro-btn gold btn-secret hidden" data-level="7">★ SECRETO 3</button>
+        <button class="retro-btn gold btn-secret hidden" data-level="5">★ Ciclops</button>
+        <button class="retro-btn gold btn-secret hidden" data-level="6">★ Mario</button>
+        <button class="retro-btn gold btn-secret hidden" data-level="7">★ Deku</button>
         <button class="retro-btn btn-xmas hidden" data-level="8">🎄 NAVIDAD</button>
       </div>
 
@@ -1333,7 +1333,7 @@ function buildLevels() {
       spikes: [],
       enemies: [],
       boss: {
-        name: "Cherry", kind: "cherry", attack: "cereza", every: 145,
+        name: "Ciclops", kind: "cherry", attack: "cereza", every: 145,
         x: 1600, y: 356, w: 56, h: 84,
         min: 1180, max: 1900, vx: 2.0,
         hp: 4, maxHp: 4, alive: true, hurtTimer: 0
@@ -1364,7 +1364,7 @@ function buildLevels() {
       spikes: [],
       enemies: [],
       boss: {
-        name: "Sario", kind: "sario", attack: "fuego", every: 70,
+        name: "Mario", kind: "sario", attack: "fuego", every: 70,
         x: 1600, y: 350, w: 96, h: 90,
         min: 1180, max: 1900, vx: 2.4,
         hp: 5, maxHp: 5, alive: true, hurtTimer: 0
@@ -1395,7 +1395,7 @@ function buildLevels() {
       spikes: [],
       enemies: [],
       boss: {
-        name: "Nimbo", kind: "nimbo", attack: "aire", every: 105,
+        name: "Deku", kind: "nimbo", attack: "aire", every: 105,
         x: 1600, y: 356, w: 56, h: 84,
         min: 1180, max: 1900, vx: 2.2,
         hp: 6, maxHp: 6, alive: true, hurtTimer: 0
@@ -2503,7 +2503,7 @@ function startLevel(index) {
   document.getElementById("btn-skip-intro").classList.add("hidden");
   if (level.boss && level.boss.kind === "nimbo") {
     level.boss.count = 0;
-    setTimeout(() => showToast("NIMBO: ¿Creíste que la lluvia era casualidad?", 3200), 2400);
+    setTimeout(() => showToast("DEKU: ¿Creíste que la lluvia era casualidad?", 3200), 2400);
   }
   resetPlayerTo(level.spawn.x, level.spawn.y);
   player.hp = player.maxHp;
@@ -3177,7 +3177,7 @@ function renderEpilogue() {
 }
 
 /* =====================================================================
-   FASE AÉREA CONTRA NIMBO
+   FASE AÉREA CONTRA DEKU
    ===================================================================== */
 const AIR_HP = 12;
 const FINAL_HP = 16;
@@ -3190,7 +3190,7 @@ function startAirIntro(bossX) {
   camera.x = 0;
   Object.assign(air, { t: 0, nimboX: Math.max(200, Math.min(760, bossX - 900)), nimboY: 356 });
   document.getElementById("touch-controls").classList.remove("active");
-  showToast("NIMBO: ¡Esto no termina aquí!", 2500);
+  showToast("DEKU: ¡Esto no termina aquí!", 2500);
 }
 
 function startAirBattle() {
@@ -3283,7 +3283,7 @@ function updateAir(dt) {
         air.hurt = 30;
         Sound.sfxStomp();
         spawnParticles(air.nimboX + 28, air.nimboY + 30, "#ff4d8d", 10, true);
-        if (air.hp === air.max / 2) showToast("NIMBO: ¡Ahora sí me enojé!", 2000);
+        if (air.hp === air.max / 2) showToast("DEKU: ¡Ahora sí me enojé!", 2000);
         if (air.hp <= 0 && air.phase === 2) {
           startCrash();
           return;
@@ -3472,7 +3472,7 @@ function startCrash() {
   air.gy = air.y;
   player.invulnTimer = 0;
   document.getElementById("touch-controls").classList.remove("active");
-  showToast("NIMBO: ¡Si yo caigo, tú caes conmigo!", 1700);
+  showToast("DEKU: ¡Si yo caigo, tú caes conmigo!", 1700);
 }
 
 function updateCrash(dt) {
@@ -3568,7 +3568,7 @@ function updateFinale(dt) {
     const skip = document.getElementById("btn-skip-intro");
     skip.textContent = "SALTAR ▶▶";
     skip.classList.remove("hidden");
-    showToast("NIMBO: ¡Al menos me llevo su avión!", 1700);
+    showToast("DEKU: ¡Al menos me llevo su avión!", 1700);
   }
   if (at(100)) {
     for (const c of ["#ff7b00", "#ffd000", "#adb5bd"]) spawnParticles(air.bx + 45, air.by + 10, c, 24);
