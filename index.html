@@ -453,6 +453,13 @@
       padding: 8px 10px;
     }
 
+    #btn-skip-intro.finale-skip {
+      left: auto;
+      bottom: auto;
+      right: max(12px, env(safe-area-inset-right));
+      top: max(12px, env(safe-area-inset-top));
+    }
+
     #screen-love-letter .retro-box { max-height: 100%; overflow-y: auto; }
     #love-letter { font-family: Georgia, serif; font-size: 17px; line-height: 1.55; text-align: left; margin: 8px 4px 14px; }
     #love-letter p { margin-bottom: 10px; }
@@ -3559,6 +3566,7 @@ function finalAttack() {
 const FINALE_END = 1600;
 
 function endFinale() {
+  document.getElementById("btn-skip-intro").classList.remove("finale-skip");
   markSecretBeaten(7);
   document.getElementById("btn-skip-intro").classList.add("hidden");
   // Deja todo como en el menú y muestra la carta encima
@@ -3580,6 +3588,7 @@ function updateFinale(dt) {
     air.hearts = [];
     document.getElementById("touch-controls").classList.remove("active");
     const skip = document.getElementById("btn-skip-intro");
+    skip.classList.add("finale-skip");
     skip.textContent = "SALTAR ▶▶";
     skip.classList.remove("hidden");
     showToast("DEKU: ¡Al menos me llevo su avión!", 1700);
