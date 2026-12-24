@@ -2025,6 +2025,20 @@ function drawBoySprite(x, y, facing = -1, walk = 0) {
   ctx.fillRect(-7 - walk, 32, 6, 10);
   ctx.fillRect(2 + walk, 32, 6, 10);
 
+  // Ropa navideña de Jaime, solo en la escena del regalo
+  if (gameState === "xmas") {
+    const r = (c, dx, dy, w, h) => { ctx.fillStyle = c; ctx.fillRect(dx, dy, w, h); };
+    r("#d62828", -8, -4, 16, 7);
+    r("#d62828", -11, -8, 10, 6);
+    r("#ffffff", -10, 2, 20, 4);
+    r("#ffffff", -15, -7, 6, 6);
+    r("#ffffff", -10, 17, 20, 7);
+    r("#1d4ed8", -9, 18, 18, 5);
+    r("#1d4ed8", -10, 22, 5, 11);
+    r("#ffd60a", -12, 26, 6, 7);
+    r("#ffd60a", 7, 26, 6, 7);
+  }
+
   ctx.restore();
 }
 
