@@ -1542,7 +1542,7 @@ function buildLevels() {
         { type: "llanta", x: 6250, y: 410, w: 32, h: 30, min: 6200, max: 6420, vx: 3.3, phase: 3, alive: true },
       ],
       boss: {
-        name: "Lítica", kind: "litica", attack: "escombros", every: 170,
+        name: "Ochaco Uraraka", kind: "litica", attack: "escombros", every: 170,
         x: 6750, y: 356, w: 56, h: 84,
         min: 6450, max: 7080, vx: 1.6,
         hp: 7, maxHp: 7, alive: true, hurtTimer: 0
@@ -2311,15 +2311,32 @@ function drawBoss(b) {
     ctx.translate(x + b.w / 2, y + b.h);
     ctx.scale(player.x < b.x ? -2 : 2, 2);
     const r = (color, dx, dy, w, h) => { ctx.fillStyle = color; ctx.fillRect(dx, dy, w, h); };
-    r("#1f2937", -6, -9, 5, 9);
-    r("#1f2937", 2, -9, 5, 9);
-    r("#0f766e", -11, -27, 22, 19);
-    r("#115e59", -13, -16, 26, 8);
-    r("#f59e0b", -3, -25, 6, 6);
-    r("#d6a583", -6, -38, 12, 11);
-    r("#e5e7eb", -8, -43, 16, 7);
-    r("#e5e7eb", -10, -39, 5, 20);
-    r("#f59e0b", 2, -34, 3, 3);
+    // Ochaco Uraraka: traje de heroína de la temporada 7, en pixel art.
+    // Botas blancas con protectores rosados y suela oscura.
+    r("#252536", -8, -7, 7, 7); r("#252536", 2, -7, 7, 7);
+    r("#f2eef2", -8, -7, 7, 5); r("#f2eef2", 2, -7, 7, 5);
+    r("#f477a7", -8, -9, 7, 3); r("#f477a7", 2, -9, 7, 3);
+    r("#252536", -7, -17, 6, 9); r("#252536", 2, -17, 6, 9);
+    r("#ed75a3", -7, -16, 2, 7); r("#ed75a3", 6, -16, 2, 7);
+    // Traje negro ajustado, cinturón rosa y paneles blancos.
+    r("#202333", -10, -29, 20, 15);
+    r("#38384c", -7, -27, 12, 11);
+    r("#f479ac", -10, -17, 20, 4);
+    r("#f5dce8", -3, -17, 6, 4);
+    r("#f479ac", -12, -28, 5, 11); r("#f479ac", 8, -28, 5, 11);
+    r("#f7f1f4", -14, -21, 6, 7); r("#f7f1f4", 8, -21, 6, 7);
+    r("#ed6e9e", -14, -16, 6, 3); r("#ed6e9e", 8, -16, 6, 3);
+    r("#f6edf3", -10, -32, 20, 5);
+    r("#e76b9c", -9, -31, 3, 4); r("#e76b9c", 6, -31, 3, 4);
+    // Cabello castaño corto, rostro, ojos y dispositivos de las orejas.
+    r("#55332f", -9, -41, 18, 14);
+    r("#ffd0ad", -7, -38, 14, 9);
+    r("#70453b", -9, -42, 18, 6);
+    r("#70453b", -9, -37, 4, 9); r("#70453b", 6, -37, 4, 9);
+    r("#a36955", -6, -41, 8, 2);
+    r("#342737", -6, -35, 3, 3); r("#342737", 3, -35, 3, 3);
+    r("#f28c9d", -7, -32, 3, 2); r("#f28c9d", 4, -32, 3, 2);
+    r("#ef77a9", -11, -37, 3, 7); r("#ef77a9", 8, -37, 3, 7);
     ctx.restore();
     // Piedras que giran a su alrededor
     ctx.fillStyle = "#78716c";
@@ -2568,7 +2585,7 @@ function updateShots(dt) {
         for (let i = 0; i < n; i++) {
           level.shots.push({ type: "roca", x: cx + dir * (50 + i * 46) - 14, y: 412, w: 28, h: 28, vx: 0, vy: 0, t: 0, wait: 60 + i * 22 });
         }
-        showToast("¡Lítica levanta los escombros!", 1000);
+        showToast("¡Ochaco levanta los escombros!", 1000);
       }
       if (b.attack === "estrella") level.shots.push({ type: "estrella", x: player.x, y: -30, w: 28, h: 28, vx: 0, vy: 5, t: 0 });
       if (b.attack === "pantallazo") level.shots.push({ type: "pantallazo", x: cx + dir * 30 - 22, y: 406, w: 44, h: 14, vx: dir * 5, vy: -0, t: 0, fromY: b.y + 16 });
@@ -4151,20 +4168,20 @@ function renderGiftScene() {
 }
 
 /* =====================================================================
-   CINEMÁTICA DE CELOS ANTES DE LÍTICA
+   CINEMÁTICA DE CELOS ANTES DE OCHACO URARAKA
    ===================================================================== */
 const DUEL = [
-  ["LÍTICA", "Vaya, vaya... así que tú eres la famosa Rosalinda. Te imaginaba más alta."],
+  ["OCHACO URARAKA", "Vaya, vaya... así que tú eres la famosa Rosalinda. Te imaginaba más alta."],
   ["ROSALINDA", "¿Quién eres tú? ¿Y cómo sabes mi nombre?"],
-  ["LÍTICA", "¿Cómo no saberlo? Jaime no deja de repetirlo: Rosalinda esto, Rosalinda aquello... ¡Insoportable!"],
-  ["LÍTICA", "Pero eso se acabó, querida. Jaime es mío. Solamente MÍO."],
+  ["OCHACO URARAKA", "¿Cómo no saberlo? Jaime no deja de repetirlo: Rosalinda esto, Rosalinda aquello... ¡Insoportable!"],
+  ["OCHACO URARAKA", "Pero eso se acabó, querida. Jaime es mío. Solamente MÍO."],
   ["ROSALINDA", "¿Tuyo? Qué raro... a ti no te ha mencionado ni una sola vez."],
-  ["LÍTICA", "¡Porque todavía no se da cuenta! Yo puedo poner una ciudad entera a sus pies. ¿Tú qué le puedes dar?"],
+  ["OCHACO URARAKA", "¡Porque todavía no se da cuenta! Yo puedo poner una ciudad entera a sus pies. ¿Tú qué le puedes dar?"],
   ["ROSALINDA", "Algo que tú no puedes levantar con tus poderes: lo que siente por mí."],
-  ["LÍTICA", "Palabras bonitas... pero vives lejos de él. ¿Nunca pensaste que podría cansarse de esperar?"],
+  ["OCHACO URARAKA", "Palabras bonitas... pero vives lejos de él. ¿Nunca pensaste que podría cansarse de esperar?"],
   ["ROSALINDA", "La distancia se mide en kilómetros, no en cuánto lo quiero. Él me espera, y yo voy por él."],
-  ["LÍTICA", "¡Cállate! ¡Si no es mío, no será de nadie!"],
-  ["ROSALINDA", "Él ya eligió, Lítica. Y me eligió a mí."],
+  ["OCHACO URARAKA", "¡Cállate! ¡Si no es mío, no será de nadie!"],
+  ["ROSALINDA", "Él ya eligió, Ochaco. Y me eligió a mí."],
   ["ROSALINDA", "Así que quítate de mi camino... ¡que con MI amorcito no se mete nadie!"]
 ];
 const duel = { step: 0, since: 0 };
@@ -4237,25 +4254,25 @@ function endDuel() {
 }
 
 /* =====================================================================
-   FINAL DE LÍTICA: TERREMOTO Y PERSECUCIÓN AÉREA
+   FINAL DE OCHACO URARAKA: TERREMOTO Y PERSECUCIÓN AÉREA
    ===================================================================== */
 const LIT_RISE = [
   { who: "ROSALINDA", say: "¿Lo ves ahora? Jaime es solamente mío... ¡y te derroté!" },
-  { who: "LÍTICA", say: "¿Derrotarme? Ja... ja, ja, ja. Esto apenas comienza." },
-  { who: "ROSALINDA", say: "Ríndete, Lítica. Ya perdiste." },
-  { who: "LÍTICA", say: "¡NUNCA! Si no puedo tenerlo... ¡haré temblar el mundo entero!" },
+  { who: "OCHACO URARAKA", say: "¿Derrotarme? Ja... ja, ja, ja. Esto apenas comienza." },
+  { who: "ROSALINDA", say: "Ríndete, Ochaco. Ya perdiste." },
+  { who: "OCHACO URARAKA", say: "¡NUNCA! Si no puedo tenerlo... ¡haré temblar el mundo entero!" },
   { act: "temblor", time: 150 },
   { act: "suben", time: 200 },
-  { who: "LÍTICA", say: "¡Y tú te vienes conmigo!" },
+  { who: "OCHACO URARAKA", say: "¡Y tú te vienes conmigo!" },
   { act: "alza", time: 180 },
   { who: "ROSALINDA", say: "¿Qué...? ¡Estoy flotando!" },
   { who: "ROSALINDA", say: "Espera... este calor en el pecho... es el amor de Jaime. ¡Puedo volar!" },
-  { who: "ROSALINDA", say: "¡No vas a escapar, Lítica!" }
+  { who: "ROSALINDA", say: "¡No vas a escapar, Ochaco!" }
 ];
 const LIT_END = [
-  { who: "LÍTICA", say: "No puede ser... ¿cómo se puede querer tanto a alguien?" },
+  { who: "OCHACO URARAKA", say: "No puede ser... ¿cómo se puede querer tanto a alguien?" },
   { who: "ROSALINDA", say: "Porque él me espera. Y yo siempre voy a llegar hasta él." },
-  { who: "LÍTICA", say: "...Quédatelo entonces. Pero cuídalo mucho, Rosalinda." },
+  { who: "OCHACO URARAKA", say: "...Quédatelo entonces. Pero cuídalo mucho, Rosalinda." },
   { who: "ROSALINDA", say: "Eso ni lo dudes. ¡Es MI amorcito! ♥" }
 ];
 const LIT_HITS = 5;
@@ -4344,7 +4361,7 @@ function litTired() {
   return chase.t % 540 > 400;
 }
 
-/* ---------- Habilidades especiales de Lítica ---------- */
+/* ---------- Habilidades especiales de Ochaco ---------- */
 const LIT_SKILLS = [
   { id: "meteoros", name: "¡LLUVIA DE METEORITOS!", time: 190 },
   { id: "orbital", name: "¡IMPACTO ORBITAL!", time: 170 },
@@ -4722,7 +4739,7 @@ function renderChase() {
   }
 
   if (gameState === "lit_cine") {
-    // Final: Lítica sin fuerzas frente a ella
+    // Final: Ochaco sin fuerzas frente a ella
     drawLitWitch(620, 250 + Math.sin(frameTime * 0.03) * 8, "");
     drawGirlSprite(300, 270 + Math.sin(frameTime * 0.06) * 8, 1, "fall", frameTime);
     drawLitRain();
