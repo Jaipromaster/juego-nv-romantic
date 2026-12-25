@@ -448,7 +448,7 @@
     #btn-skip-intro {
       position: absolute;
       left: 10px;
-      bottom: 10px;
+      bottom: 42%; /* lejos de los botones de dirección */
       z-index: 24;
       padding: 8px 10px;
     }
@@ -4346,7 +4346,7 @@ function litTired() {
 
 /* ---------- Habilidades especiales de Lítica ---------- */
 const LIT_SKILLS = [
-  { id: "meteoros", name: "¡LLUVIA DE METEORITOS!", time: 170 },
+  { id: "meteoros", name: "¡LLUVIA DE METEORITOS!", time: 190 },
   { id: "orbital", name: "¡IMPACTO ORBITAL!", time: 170 },
   { id: "gravedad", name: "¡ZERO GRAVITY!", time: 170 }
 ];
@@ -4357,8 +4357,8 @@ function startLitSkill(c) {
   c.sp = { id: skill.id, time: skill.time, t: 0 };
   if (skill.id === "meteoros") {
     // Uno de cada tres apunta donde está ella; los demás cubren el cielo
-    c.sp.list = Array.from({ length: 11 }, (_, i) => ({
-      start: i * 11, x: i % 3 === 0 ? null : 40 + Math.random() * 840, y: -40, t: 0
+    c.sp.list = Array.from({ length: 7 }, (_, i) => ({
+      start: i * 12, x: i % 3 === 0 ? null : 40 + Math.random() * 840, y: -40, t: 0
     }));
   }
   showToast(skill.name, 1200);
@@ -4380,8 +4380,8 @@ function updateLitSkill(c, me, dt) {
       if (k.t < m.start) continue;
       if (m.x === null) m.x = Math.max(30, Math.min(910, mx));
       m.t += dt;
-      if (m.t > 38) {
-        m.y += 9 * dt;
+      if (m.t > 50) {
+        m.y += 7.5 * dt;
         if (touches(m.x, m.y, 17)) hit = true;
       }
     }
@@ -4435,7 +4435,7 @@ function drawLitSkill(c) {
   if (k.id === "meteoros") {
     for (const m of k.list) {
       if (k.t < m.start || m.x === null || m.y > 570) continue;
-      if (m.t <= 38) {
+      if (m.t <= 50) {
         ctx.fillStyle = "rgba(255, 77, 166, 0.18)";
         ctx.fillRect(m.x - 17, 0, 34, 540);
         ctx.fillStyle = Math.floor(m.t / 5) % 2 ? "#ff4da6" : "#ffd166";
@@ -4492,7 +4492,7 @@ function updateLit(dt) {
   c.t += dt;
   if (c.inv > 0) c.inv -= dt;
   const phase = c.t % 540, last = phase - dt;
-  if ((last < 50 && phase >= 50) || (last < 225 && phase >= 225)) startLitSkill(c);
+  if ((last < 50 && phase >= 50) || (last < 250 && phase >= 250)) startLitSkill(c);
   if (keys.left) c.x -= 4.8 * dt;
   if (keys.right) c.x += 4.8 * dt;
   c.vy += (keys.jump ? -0.55 : 0.3) * dt;
