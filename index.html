@@ -568,6 +568,7 @@
         <button class="retro-btn gold btn-secret hidden" data-level="6">★ Mario</button>
         <button class="retro-btn gold btn-secret hidden" data-level="7">★ Deku</button>
         <button class="retro-btn btn-xmas hidden" data-level="8">🎄 NAVIDAD</button>
+        <button class="retro-btn gold" data-level="9">★ CIUDAD CAÍDA</button>
       </div>
 
       <div class="controls-hint">
@@ -884,6 +885,12 @@ const Sound = {
       tempo: 210,
       melody: [784, 1046, 988, 784, 880, 0, 659, 0, 698, 880, 1046, 1175, 988, 0, 784, 0],
       bass:   [196, 0, 262, 0, 220, 0, 165, 0, 175, 0, 220, 0, 196, 0, 196, 0]
+    },
+    // La Ciudad Caída: tensa (melodía propia)
+    7: {
+      tempo: 200,
+      melody: [330, 0, 392, 330, 494, 0, 440, 0, 330, 0, 392, 494, 587, 523, 494, 0],
+      bass:   [82, 82, 0, 82, 98, 0, 98, 0, 110, 110, 0, 110, 123, 0, 98, 0]
     },
     // Final: Dulce y emotiva
     3: {
@@ -1471,6 +1478,75 @@ function buildLevels() {
       ],
       boss: null,
       letters: []
+    },
+
+    // ---------- LA CIUDAD CAÍDA ----------
+    {
+      name: "LA CIUDAD CAÍDA",
+      shortName: "CIUDAD",
+      theme: "caida",
+      track: 7,
+      width: 7300,
+      height: 540,
+      spawn: { x: 80, y: 380 },
+      checkpoint: { x: 3500, y: 400, active: false },
+      exit: { x: 7150, y: 344, w: 64, h: 96, open: false },
+      decor: [180, 880, 1620, 2250, 3050, 3950, 4560, 5380, 6050, 6750],
+      platforms: [
+        { x: 0, y: 440, w: 720, h: 120 },
+        { x: 810, y: 440, w: 640, h: 120 },
+        { x: 1540, y: 440, w: 560, h: 120 },
+        { x: 2190, y: 440, w: 700, h: 120 },
+        { x: 2980, y: 440, w: 820, h: 120 },
+        { x: 3890, y: 440, w: 520, h: 120 },
+        { x: 4500, y: 440, w: 720, h: 120 },
+        { x: 5310, y: 440, w: 560, h: 120 },
+        { x: 5960, y: 440, w: 1240, h: 120 },
+        { x: 330, y: 330, w: 130, h: 24 },
+        { x: 560, y: 240, w: 110, h: 24 },
+        { x: 1000, y: 320, w: 150, h: 24 },
+        { x: 1700, y: 330, w: 130, h: 24 },
+        { x: 1900, y: 240, w: 120, h: 24 },
+        { x: 2350, y: 320, w: 160, h: 24 },
+        { x: 2600, y: 230, w: 110, h: 24 },
+        { x: 3150, y: 330, w: 130, h: 24 },
+        { x: 3450, y: 260, w: 140, h: 24 },
+        { x: 4050, y: 320, w: 150, h: 24 },
+        { x: 4700, y: 330, w: 130, h: 24 },
+        { x: 4930, y: 240, w: 120, h: 24 },
+        { x: 5500, y: 320, w: 140, h: 24 },
+        { x: 6150, y: 320, w: 130, h: 24 },
+      ],
+      spikes: [
+        { x: 1300, y: 424, w: 48, h: 16 },
+        { x: 2700, y: 424, w: 48, h: 16 },
+        { x: 3720, y: 424, w: 48, h: 16 },
+        { x: 5080, y: 424, w: 48, h: 16 },
+        { x: 5760, y: 424, w: 48, h: 16 },
+      ],
+      enemies: [
+        { type: "slime", x: 450, y: 410, w: 32, h: 30, min: 220, max: 680, vx: 1.7, phase: 2, alive: true },
+        { type: "llanta", x: 950, y: 410, w: 32, h: 30, min: 830, max: 1120, vx: 3.0, phase: 5, alive: true },
+        { type: "gota", x: 1300, y: 410, w: 32, h: 30, min: 1220, max: 1420, vx: 1.4, phase: 5, alive: true },
+        { type: "bat", x: 1800, y: 220, w: 34, h: 26, min: 1650, max: 2000, vx: 2.2, baseY: 220, phase: 1, alive: true },
+        { type: "llanta", x: 2250, y: 410, w: 32, h: 30, min: 2200, max: 2420, vx: 3.0, phase: 3, alive: true },
+        { type: "gota", x: 2700, y: 410, w: 32, h: 30, min: 2540, max: 2860, vx: 1.6, phase: 5, alive: true },
+        { type: "llanta", x: 3080, y: 410, w: 32, h: 30, min: 3000, max: 3260, vx: 3.2, phase: 0, alive: true },
+        { type: "slime", x: 3600, y: 410, w: 32, h: 30, min: 3380, max: 3760, vx: 1.9, phase: 2, alive: true },
+        { type: "bat", x: 3900, y: 230, w: 34, h: 26, min: 3700, max: 4200, vx: 2.3, baseY: 230, phase: 1, alive: true },
+        { type: "gota", x: 4200, y: 410, w: 32, h: 30, min: 4060, max: 4380, vx: 1.6, phase: 0, alive: true },
+        { type: "llanta", x: 4850, y: 410, w: 32, h: 30, min: 4750, max: 5180, vx: 3.2, phase: 6, alive: true },
+        { type: "gota", x: 5400, y: 410, w: 32, h: 30, min: 5330, max: 5600, vx: 1.7, phase: 3, alive: true },
+        { type: "bat", x: 5750, y: 210, w: 34, h: 26, min: 5600, max: 5950, vx: 2.4, baseY: 210, phase: 1, alive: true },
+        { type: "llanta", x: 6100, y: 410, w: 32, h: 30, min: 5980, max: 6300, vx: 3.3, phase: 3, alive: true },
+      ],
+      boss: {
+        name: "Lítica", kind: "litica", attack: "escombros", every: 170,
+        x: 6750, y: 356, w: 56, h: 84,
+        min: 6450, max: 7080, vx: 1.6,
+        hp: 7, maxHp: 7, alive: true, hurtTimer: 0
+      },
+      letters: []
     }
   ];
 }
@@ -1688,6 +1764,59 @@ function drawBackground(theme) {
     }
     ctx.fillStyle = "rgba(207, 232, 255, 0.55)";
     for (let i = 0; i < 90; i++) ctx.fillRect(((i * 137 - frameTime * 2) % W + W) % W, (i * 83 + frameTime * 11) % H, 2, 14);
+  } else if (theme === "caida") {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#374151");
+    g.addColorStop(1, "#9ca3af");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#4b5563";
+    for (let i = 0; i < 8; i++) {
+      const nx = ((i * 210 - cx * 0.1 - frameTime * 0.3) % (W + 240) + W + 240) % (W + 240) - 160;
+      ctx.fillRect(nx, 30 + (i % 3) * 34, 180, 36);
+      ctx.fillRect(nx + 36, 10 + (i % 3) * 34, 90, 24);
+    }
+    // Edificios semidestruidos en dos planos
+    for (const [speed, gap, color, base] of [[0.15, 130, "#5b6472", 210], [0.35, 210, "#2f3744", 260]]) {
+      for (let i = -1; i < 10; i++) {
+        const bx = i * gap - (cx * speed) % gap;
+        const n = ((i + Math.floor((cx * speed) / gap)) % 4 + 4) % 4;
+        const top = base + n * 32;
+        ctx.fillStyle = color;
+        ctx.fillRect(bx, top, gap - 44, H - top);
+        ctx.fillRect(bx, top - 30, 26, 30);
+        ctx.fillRect(bx + gap - 66, top - 14, 22, 14);
+        ctx.fillStyle = "#111827";
+        for (let k = 0; k < 9; k++) if ((k + n) % 3) ctx.fillRect(bx + 10 + (k % 3) * 22, top + 16 + Math.floor(k / 3) * 34, 11, 16);
+      }
+    }
+    // Helicópteros cayendo a lo lejos: más pequeños y tenues cuanto más lejos
+    for (let i = 0; i < 3; i++) {
+      const fall = (frameTime * (0.9 + i * 0.25) + i * 170) % 520;
+      const size = 0.55 + i * 0.2;
+      const hx = ((180 + i * 330 - cx * 0.12 + fall * 0.35) % (W + 200) + W + 200) % (W + 200) - 100;
+      ctx.save();
+      ctx.globalAlpha = 0.5 + i * 0.18;
+      ctx.translate(hx, fall - 40);
+      ctx.fillStyle = "#4b5563";
+      for (let k = 1; k < 7; k++) ctx.fillRect(-k * 9 * size + Math.sin(k + frameTime * 0.1) * 5, -k * 17 * size, (6 + k * 3) * size, (6 + k * 3) * size);
+      ctx.rotate(Math.sin(frameTime * 0.04 + i) * 0.5 + 0.35);
+      ctx.scale(size, size);
+      ctx.fillStyle = "#1f2937";
+      ctx.fillRect(-24, -12, 48, 26);
+      ctx.fillRect(20, -4, 40, 8);
+      ctx.fillRect(56, -16, 6, 24);
+      ctx.fillRect(-2, -22, 4, 10);
+      const blade = 20 + Math.abs(Math.sin(frameTime * 0.5)) * 34;
+      ctx.fillRect(-blade, -24, blade * 2, 4);
+      ctx.fillStyle = "#93c5fd";
+      ctx.fillRect(-20, -8, 16, 12);
+      ctx.fillStyle = "#ff7b00";
+      ctx.fillRect(4, -18 - Math.abs(Math.sin(frameTime * 0.3)) * 8, 14, 14);
+      ctx.restore();
+    }
+    ctx.fillStyle = "rgba(226, 238, 255, 0.55)";
+    for (let i = 0; i < 110; i++) ctx.fillRect(((i * 137 - frameTime * 3) % W + W) % W, (i * 83 + frameTime * 12) % H, 2, 15);
   } else if (theme === "navidad") {
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, "#08122e");
@@ -1880,6 +2009,16 @@ function drawPlatform(p, theme) {
     ctx.fillRect(x, y, p.w, 10);
     ctx.fillStyle = "#fde68a";
     for (let i = 20; i < p.w - 16; i += 52) ctx.fillRect(x + i, y + 40, 14, p.h > 40 ? 18 : 0);
+  } else if (theme === "caida") {
+    ctx.fillStyle = "#4b4f57";
+    ctx.fillRect(x, y + 8, p.w, p.h - 8);
+    ctx.fillStyle = "#9ca3af";
+    ctx.fillRect(x, y, p.w, 10);
+    ctx.fillStyle = "#1f2937";
+    for (let i = 18; i < p.w - 12; i += 52) {
+      ctx.fillRect(x + i, y + 8, 4, 10);
+      ctx.fillRect(x + i + 4, y + 16, 8, 4);
+    }
   } else if (theme === "navidad") {
     ctx.fillStyle = "#7f1d1d";
     ctx.fillRect(x, y + 8, p.w, p.h - 8);
@@ -2051,7 +2190,34 @@ function drawEnemy(e) {
   const y = Math.round(e.y);
   if (x + e.w < -40 || x > WORLD_W + 40) return;
 
-  if (e.type === "slime") {
+  if (e.type === "llanta") {
+    // Llanta suelta que rueda furiosa
+    ctx.save();
+    ctx.translate(x + 16, y + 15);
+    ctx.rotate(frameTime * 0.18 * Math.sign(e.vx));
+    ctx.fillStyle = "#111827";
+    ctx.beginPath();
+    ctx.arc(0, 0, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#9ca3af";
+    ctx.fillRect(-9, -2, 18, 4);
+    ctx.fillRect(-2, -9, 4, 18);
+    ctx.restore();
+    ctx.fillStyle = "#ff5400";
+    ctx.fillRect(x + 8, y + 8, 6, 4);
+    ctx.fillRect(x + 19, y + 8, 6, 4);
+  } else if (e.type === "gota") {
+    // Gota de lluvia saltarina
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(x + 4, y + 12, 24, 18);
+    ctx.fillRect(x + 9, y + 5, 14, 8);
+    ctx.fillRect(x + 13, y - 1, 6, 7);
+    ctx.fillStyle = "#e0f2fe";
+    ctx.fillRect(x + 8, y + 15, 5, 5);
+    ctx.fillStyle = "#0c4a6e";
+    ctx.fillRect(x + 11, y + 19, 3, 5);
+    ctx.fillRect(x + 20, y + 19, 3, 5);
+  } else if (e.type === "slime") {
     const squish = Math.sin(frameTime * 0.15) * 2;
     ctx.fillStyle = "#5f0f40";
     ctx.fillRect(x, y + 6 + squish, e.w, e.h - 6 - squish);
@@ -2125,6 +2291,30 @@ function drawBoss(b) {
     r("#4b2418", 0, -42, 9, 4);
     r("#e8ad78", -2, -40, 5, 3);
     ctx.restore();
+    return;
+  }
+
+  if (b.kind === "litica") {
+    ctx.save();
+    ctx.translate(x + b.w / 2, y + b.h);
+    ctx.scale(player.x < b.x ? -2 : 2, 2);
+    const r = (color, dx, dy, w, h) => { ctx.fillStyle = color; ctx.fillRect(dx, dy, w, h); };
+    r("#1f2937", -6, -9, 5, 9);
+    r("#1f2937", 2, -9, 5, 9);
+    r("#0f766e", -11, -27, 22, 19);
+    r("#115e59", -13, -16, 26, 8);
+    r("#f59e0b", -3, -25, 6, 6);
+    r("#d6a583", -6, -38, 12, 11);
+    r("#e5e7eb", -8, -43, 16, 7);
+    r("#e5e7eb", -10, -39, 5, 20);
+    r("#f59e0b", 2, -34, 3, 3);
+    ctx.restore();
+    // Piedras que giran a su alrededor
+    ctx.fillStyle = "#78716c";
+    for (let i = 0; i < 4; i++) {
+      const a = frameTime * 0.05 + i * Math.PI / 2;
+      ctx.fillRect(x + b.w / 2 + Math.cos(a) * 46 - 5, y + 36 + Math.sin(a) * 20 - 5, 11, 10);
+    }
     return;
   }
 
@@ -2361,6 +2551,13 @@ function updateShots(dt) {
         level.shots.push({ type: "aire", mega, x: cx + dir * 40 - size / 2, y: 440 - size - (mega ? 0 : 10), w: size, h: size, vx: dir * (mega ? 3.4 : 5), vy: 0, t: 0 });
         if (mega) showToast("¡MEGA GOLPE DE AIRE!", 900);
       }
+      if (b.attack === "escombros") {
+        const n = b.hp <= b.maxHp / 2 ? 4 : 3;
+        for (let i = 0; i < n; i++) {
+          level.shots.push({ type: "roca", x: cx + dir * (50 + i * 46) - 14, y: 412, w: 28, h: 28, vx: 0, vy: 0, t: 0, wait: 60 + i * 22 });
+        }
+        showToast("¡Lítica levanta los escombros!", 1000);
+      }
       if (b.attack === "estrella") level.shots.push({ type: "estrella", x: player.x, y: -30, w: 28, h: 28, vx: 0, vy: 5, t: 0 });
       if (b.attack === "pantallazo") level.shots.push({ type: "pantallazo", x: cx + dir * 30 - 22, y: 406, w: 44, h: 14, vx: dir * 5, vy: -0, t: 0, fromY: b.y + 16 });
       if (b.attack === "burbuja") {
@@ -2374,6 +2571,25 @@ function updateShots(dt) {
   for (const o of level.shots || []) {
     o.t += dt;
     if (o.type !== "rayo") { o.x += o.vx * dt; o.y += o.vy * dt; }
+    if (o.type === "roca") {
+      // Primero flota como aviso y luego sale disparada hacia ella
+      if (o.t < o.wait) {
+        o.y += (250 - o.y) * 0.05 * dt;
+      } else {
+        if (!o.thrown) {
+          const dx = player.x + player.w / 2 - (o.x + 14), dy = player.y + player.h / 2 - (o.y + 14);
+          const d = Math.max(1, Math.hypot(dx, dy));
+          o.vx = dx / d * 5.2;
+          o.vy = dy / d * 5.2;
+          o.thrown = true;
+        }
+        o.x += o.vx * dt;
+        o.y += o.vy * dt;
+        if (o.y > 418) o.y = WORLD_H + 1;
+        else if (aabb(player, { x: o.x + 5, y: o.y + 5, w: 18, h: 18 })) hurtPlayer();
+      }
+      continue;
+    }
     if (o.type === "cereza") {
       o.x = b.x + b.w / 2;
       o.y = b.y + b.h - 36;
@@ -2453,6 +2669,17 @@ function drawShots() {
         ctx.beginPath();
         ctx.arc(x + r, o.y + r, r * k, o.t * 0.25 * k, o.t * 0.25 * k + Math.PI * 1.4);
         ctx.stroke();
+      }
+    } else if (o.type === "roca") {
+      const shake = o.t < o.wait ? Math.sin(o.t * 0.7) * 2 : 0;
+      ctx.fillStyle = "#57534e";
+      ctx.fillRect(x + shake + 2, o.y + 4, 24, 20);
+      ctx.fillRect(x + shake + 8, o.y, 14, 28);
+      ctx.fillStyle = "#a8a29e";
+      ctx.fillRect(x + shake + 7, o.y + 6, 9, 6);
+      if (o.t < o.wait) {
+        ctx.fillStyle = "rgba(245, 158, 11, 0.35)";
+        ctx.fillRect(x - 2, o.y - 4, 32, 36);
       }
     } else if (o.type === "estrella") {
       ctx.fillStyle = "#ffd166";
@@ -2702,6 +2929,9 @@ function updatePlaying(dtScale = 1) {
     if (!e.alive) continue;
     e.x += e.vx * dtScale;
     if (e.x <= e.min || e.x + e.w >= e.max) e.vx *= -1;
+    if (e.type === "gota") {
+      e.y = 410 - Math.abs(Math.sin(frameTime * 0.05 + e.phase)) * 80;
+    }
     if (e.type === "bat") {
       e.y = e.baseY + Math.sin(frameTime * 0.08 + e.phase) * 26;
     }
@@ -2783,7 +3013,11 @@ function updatePlaying(dtScale = 1) {
 
   // Portal de salida
   if (level.exit.open && aabb(player, level.exit)) {
-    if (currentLevelIndex === 7) {
+    if (currentLevelIndex === 9) {
+      Sound.sfxVictory();
+      document.getElementById("btn-back-menu").click();
+      showToast("¡Salvaste la ciudad, mi amorcito! ♥", 4000);
+    } else if (currentLevelIndex === 7) {
       // Último nivel secreto completado
       Sound.sfxVictory();
       document.getElementById("btn-back-menu").click();
@@ -2878,6 +3112,21 @@ function renderGame() {
   drawExitPortal(level.exit);
 
   for (const l of level.letters) drawLetterItem(l);
+  for (const [i, wx] of (level.decor || []).entries()) {
+    const x = wx - camera.x;
+    if (x < -150 || x > WORLD_W + 20) continue;
+    const r = (c, dx, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(x + dx, y, w, h); };
+    const paint = ["#b91c1c", "#1d4ed8", "#ca8a04", "#4d7c0f"][i % 4];
+    r(paint, 0, 410, 112, 20);
+    r(paint, 26, 392, 56, 20);
+    r("#111827", 32, 396, 20, 14);
+    r("#111827", 58, 396, 18, 14);
+    r("#cbd5e1", 38, 396, 3, 10);
+    r("#374151", 94, 404, 26, 8);
+    r("#111827", 14, 424, 20, 16);
+    r("#111827", 80, 430, 22, 10);
+    for (let k = 0; k < 3; k++) r("rgba(75, 85, 99, 0.6)", 96 + k * 7, 388 - k * 16 - (frameTime * 0.4 + k * 5) % 12, 12, 12);
+  }
   for (const e of level.enemies) drawEnemy(e);
   if (level.boss) drawBoss(level.boss);
   drawShots();
@@ -3971,7 +4220,7 @@ function updateHUD() {
   const lvlCards = level
     ? level.letters.filter(l => foundLetters.has(l.letterId)).length
     : 0;
-  document.getElementById("hud-cards").textContent = level && level.gift ? "🎄 NAVIDAD" : level && !level.letters.length ? "★ JEFE SECRETO" : `💌 ${lvlCards}/5 (${foundLetters.size}/25)`;
+  document.getElementById("hud-cards").textContent = level && level.gift ? "🎄 NAVIDAD" : level && level.decor ? "★ NIVEL NUEVO" : level && !level.letters.length ? "★ JEFE SECRETO" : `💌 ${lvlCards}/5 (${foundLetters.size}/25)`;
   document.getElementById("btn-album-menu").textContent = `💌 CARTAS (${foundLetters.size}/25)`;
 
   const bossBadge = document.getElementById("hud-boss");
