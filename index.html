@@ -1490,6 +1490,7 @@ function buildLevels() {
       height: 540,
       spawn: { x: 80, y: 380 },
       checkpoint: { x: 3500, y: 400, active: false },
+      checkpoint2: { x: 6050, y: 400, active: false },
       exit: { x: 7150, y: 344, w: 64, h: 96, open: false },
       decor: [180, 880, 1620, 2250, 3050, 3950, 4560, 5380, 6050, 6750],
       platforms: [
@@ -1538,7 +1539,7 @@ function buildLevels() {
         { type: "llanta", x: 4850, y: 410, w: 32, h: 30, min: 4750, max: 5180, vx: 3.2, phase: 6, alive: true },
         { type: "gota", x: 5400, y: 410, w: 32, h: 30, min: 5330, max: 5600, vx: 1.7, phase: 3, alive: true },
         { type: "bat", x: 5750, y: 210, w: 34, h: 26, min: 5600, max: 5950, vx: 2.4, baseY: 210, phase: 1, alive: true },
-        { type: "llanta", x: 6100, y: 410, w: 32, h: 30, min: 5980, max: 6300, vx: 3.3, phase: 3, alive: true },
+        { type: "llanta", x: 6250, y: 410, w: 32, h: 30, min: 6200, max: 6420, vx: 3.3, phase: 3, alive: true },
       ],
       boss: {
         name: "Lítica", kind: "litica", attack: "escombros", every: 170,
@@ -2295,6 +2296,17 @@ function drawBoss(b) {
   }
 
   if (b.kind === "litica") {
+    if ((level.shots || []).some(o => o.type === "roca")) {
+      const mx = x + b.w / 2;
+      ctx.fillStyle = "rgba(255, 77, 166, 0.25)";
+      ctx.beginPath();
+      ctx.ellipse(mx, y + 44, 46 + Math.sin(frameTime * 0.2) * 4, 56, 0, 0, Math.PI * 2);
+      ctx.fill();
+      for (let k = 0; k < 10; k++) {
+        ctx.fillStyle = k % 2 ? "#ff4da6" : "#ffc2e0";
+        ctx.fillRect(mx + Math.sin(k * 1.9 + frameTime * 0.04) * 40, y + b.h - (frameTime * 1.5 + k * 13) % 110, 4, 4);
+      }
+    }
     ctx.save();
     ctx.translate(x + b.w / 2, y + b.h);
     ctx.scale(player.x < b.x ? -2 : 2, 2);
@@ -2677,9 +2689,20 @@ function drawShots() {
       ctx.fillRect(x + shake + 8, o.y, 14, 28);
       ctx.fillStyle = "#a8a29e";
       ctx.fillRect(x + shake + 7, o.y + 6, 9, 6);
-      if (o.t < o.wait) {
-        ctx.fillStyle = "rgba(245, 158, 11, 0.35)";
-        ctx.fillRect(x - 2, o.y - 4, 32, 36);
+      // Aura rosa con partículas de gravedad que suben alrededor de la roca
+      const pulse = Math.sin(o.t * 0.2) * 3;
+      ctx.fillStyle = "rgba(255, 77, 166, 0.28)";
+      ctx.beginPath();
+      ctx.arc(x + 14, o.y + 14, 24 + pulse, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 143, 199, 0.85)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      for (let k = 0; k < 6; k++) {
+        const rise = (o.t * 1.4 + k * 9) % 54;
+        const size = rise < 36 ? 4 : 2;
+        ctx.fillStyle = k % 2 ? "#ff4da6" : "#ffc2e0";
+        ctx.fillRect(x + 14 + Math.sin(k * 2.1 + o.t * 0.1) * 22 - 2, o.y + 40 - rise, size, size);
       }
     } else if (o.type === "estrella") {
       ctx.fillStyle = "#ffd166";
@@ -2789,8 +2812,9 @@ function hurtPlayer() {
 
   if (player.hp <= 0) {
     player.hp = player.maxHp;
-    const rx = level.checkpoint.active ? level.checkpoint.x : level.spawn.x;
-    const ry = level.checkpoint.active ? level.checkpoint.y - 20 : level.spawn.y;
+    const cp = level.checkpoint2 && level.checkpoint2.active ? level.checkpoint2 : level.checkpoint;
+    const rx = cp.active ? cp.x : level.spawn.x;
+    const ry = cp.active ? cp.y - 20 : level.spawn.y;
     resetPlayerTo(rx, ry);
     level.shots = [];
     if (level.boss) level.boss.shotTimer = 0;
@@ -2916,12 +2940,14 @@ function updatePlaying(dtScale = 1) {
   }
 
   // Checkpoint
-  if (!level.checkpoint.active && aabb(player, { x: level.checkpoint.x - 10, y: level.checkpoint.y - 34, w: 50, h: 74 })) {
-    level.checkpoint.active = true;
-    Sound.sfxCheckpoint();
-    vibrateSubtle(20);
-    spawnParticles(level.checkpoint.x + 16, level.checkpoint.y - 20, "#ffd166", 12, true);
-    showToast("¡Punto de control guardado! ♥", 1800);
+  for (const cp of [level.checkpoint, level.checkpoint2]) {
+    if (cp && !cp.active && aabb(player, { x: cp.x - 10, y: cp.y - 34, w: 50, h: 74 })) {
+      cp.active = true;
+      Sound.sfxCheckpoint();
+      vibrateSubtle(20);
+      spawnParticles(cp.x + 16, cp.y - 20, "#ffd166", 12, true);
+      showToast("¡Punto de control guardado! ♥", 1800);
+    }
   }
 
   // Enemigos
@@ -3109,6 +3135,7 @@ function renderGame() {
   }
 
   drawCheckpoint(level.checkpoint);
+  if (level.checkpoint2) drawCheckpoint(level.checkpoint2);
   drawExitPortal(level.exit);
 
   for (const l of level.letters) drawLetterItem(l);
