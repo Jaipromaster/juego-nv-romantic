@@ -2296,7 +2296,7 @@ function drawBoss(b) {
   }
 
   if (b.kind === "litica") {
-    if ((level.shots || []).some(o => o.type === "roca")) {
+    if (b.aura || (level.shots || []).some(o => o.type === "roca")) {
       const mx = x + b.w / 2;
       ctx.fillStyle = "rgba(255, 77, 166, 0.25)";
       ctx.beginPath();
@@ -2764,6 +2764,9 @@ function startLevel(index) {
   stopSong();
   tryEnterFullscreenAndLandscape();
   currentLevelIndex = index;
+  player.maxHp = 3;
+  document.getElementById("btn-album-hud").classList.remove("hidden");
+  document.getElementById("dialogue-box").classList.add("hidden");
   levels = buildLevels();
   level = levels[index];
   level.shots = [];
@@ -2999,6 +3002,10 @@ function updatePlaying(dtScale = 1) {
         if (b.hp <= 0) {
           b.alive = false;
           if (b.kind !== "nimbo") markSecretBeaten(currentLevelIndex);
+          if (b.kind === "litica") {
+            startLitFinale();
+            return;
+          }
           if (b.kind === "nimbo") {
             startAirIntro(b.x);
             return;
@@ -3090,6 +3097,12 @@ function renderGame() {
 
   if (gameState === "epilogue") {
     renderEpilogue();
+    ctx.restore();
+    return;
+  }
+
+  if ((gameState === "paused" ? pausedFrom : gameState).startsWith("lit_")) {
+    renderLit();
     ctx.restore();
     return;
   }
@@ -4224,6 +4237,398 @@ function endDuel() {
 }
 
 /* =====================================================================
+   FINAL DE LÍTICA: TERREMOTO Y PERSECUCIÓN AÉREA
+   ===================================================================== */
+const LIT_RISE = [
+  { who: "ROSALINDA", say: "¿Lo ves ahora? Jaime es solamente mío... ¡y te derroté!" },
+  { who: "LÍTICA", say: "¿Derrotarme? Ja... ja, ja, ja. Esto apenas comienza." },
+  { who: "ROSALINDA", say: "Ríndete, Lítica. Ya perdiste." },
+  { who: "LÍTICA", say: "¡NUNCA! Si no puedo tenerlo... ¡haré temblar el mundo entero!" },
+  { act: "temblor", time: 150 },
+  { act: "suben", time: 200 },
+  { who: "LÍTICA", say: "¡Y tú te vienes conmigo!" },
+  { act: "alza", time: 180 },
+  { who: "ROSALINDA", say: "¿Qué...? ¡Estoy flotando!" },
+  { who: "ROSALINDA", say: "Espera... este calor en el pecho... es el amor de Jaime. ¡Puedo volar!" },
+  { who: "ROSALINDA", say: "¡No vas a escapar, Lítica!" }
+];
+const LIT_END = [
+  { who: "LÍTICA", say: "No puede ser... ¿cómo se puede querer tanto a alguien?" },
+  { who: "ROSALINDA", say: "Porque él me espera. Y yo siempre voy a llegar hasta él." },
+  { who: "LÍTICA", say: "...Quédatelo entonces. Pero cuídalo mucho, Rosalinda." },
+  { who: "ROSALINDA", say: "Eso ni lo dudes. ¡Es MI amorcito! ♥" }
+];
+const LIT_HITS = 5;
+const lit = { script: LIT_RISE, step: 0, t: 0, since: 0, herX: 300, bossX: 620 };
+const chase = {};
+
+function startLitFinale() {
+  for (const k in keys) keys[k] = false;
+  activePointers.clear();
+  syncTouchActions();
+  jumpBufferTimer = 0;
+  level.shots = [];
+  particles = [];
+  lit.herX = Math.max(120, Math.min(340, player.x - camera.x));
+  lit.bossX = 640;
+  document.getElementById("hud").classList.add("hidden");
+  document.getElementById("touch-controls").classList.remove("active");
+  playLit(LIT_RISE);
+}
+
+function playLit(script) {
+  gameState = "lit_cine";
+  lit.script = script;
+  lit.step = 0;
+  const skip = document.getElementById("btn-skip-intro");
+  skip.textContent = "SALTAR ▶▶";
+  skip.classList.remove("hidden");
+  showLitStep();
+}
+
+function showLitStep() {
+  const cur = lit.script[lit.step];
+  lit.t = 0;
+  lit.since = Date.now();
+  const box = document.getElementById("dialogue-box");
+  if (cur.say) {
+    document.getElementById("dialogue-speaker").textContent = cur.who;
+    document.getElementById("dialogue-text").textContent = cur.say;
+    box.classList.remove("hidden");
+  } else {
+    box.classList.add("hidden");
+    Sound.sfxHurt();
+    vibrateSubtle(200);
+  }
+}
+
+function nextLitStep() {
+  lit.step++;
+  if (lit.step >= lit.script.length) endLitScript();
+  else showLitStep();
+}
+
+function advanceLit() {
+  if (gameState !== "lit_cine" || !lit.script[lit.step].say || Date.now() - lit.since < 350) return;
+  nextLitStep();
+}
+
+function endLitScript() {
+  document.getElementById("dialogue-box").classList.add("hidden");
+  document.getElementById("btn-skip-intro").classList.add("hidden");
+  if (lit.script === LIT_RISE) {
+    startChase();
+  } else {
+    Sound.sfxVictory();
+    document.getElementById("btn-back-menu").click();
+    showToast("¡Salvaste la ciudad, mi amorcito! ♥", 4000);
+  }
+}
+
+function startChase() {
+  Object.assign(chase, { x: 150, y: 300, vy: 0, inv: 90, t: 0, shot: 0, count: 0, hits: 0, bx: 800, by: 250, rocks: [] });
+  player.maxHp = 3;
+  player.hp = 3;
+  level.boss.alive = true;
+  level.boss.hp = level.boss.maxHp = LIT_HITS;
+  gameState = "lit_air";
+  document.getElementById("hud").classList.remove("hidden");
+  document.getElementById("btn-album-hud").classList.add("hidden");
+  document.getElementById("touch-controls").classList.add("active");
+  updateHUD();
+  showToast("Mantén ▲ para volar. ¡Atrápala cuando se canse!", 3800);
+}
+
+// 330 cuadros huyendo y 180 cansada
+function litTired() {
+  return chase.t % 510 > 330;
+}
+
+function updateLit(dt) {
+  frameTime += dt;
+  if (gameState === "lit_cine") {
+    lit.t += dt;
+    const cur = lit.script[lit.step];
+    if (cur.act && lit.t >= cur.time) nextLitStep();
+    return;
+  }
+
+  const c = chase;
+  c.t += dt;
+  if (c.inv > 0) c.inv -= dt;
+  if (keys.left) c.x -= 4.8 * dt;
+  if (keys.right) c.x += 4.8 * dt;
+  c.vy += (keys.jump ? -0.55 : 0.3) * dt;
+  c.vy = Math.max(-5.5, Math.min(4.5, c.vy));
+  c.y += c.vy * dt;
+  c.x = Math.max(20, Math.min(900, c.x));
+  if (c.y < 70) { c.y = 70; c.vy = 0; }
+  if (c.y > 455) { c.y = 455; c.vy = 0; }
+
+  const tired = litTired();
+  const goalX = tired ? 520 : 820;
+  const goalY = tired ? 270 + Math.sin(c.t * 0.03) * 60 : 250 + Math.sin(c.t * 0.028) * 150;
+  c.bx += (goalX - c.bx) * 0.04 * dt;
+  c.by += (goalY - c.by) * 0.04 * dt;
+
+  // Lanza rocas y autos mientras huye
+  c.shot += dt;
+  if (!tired && c.shot > 62 - c.hits * 5) {
+    c.shot = 0;
+    c.count++;
+    const car = c.count % 4 === 0;
+    const w = car ? 90 : 34, h = car ? 34 : 34;
+    const speed = 4.6 + c.hits * 0.35;
+    const aim = (c.y - c.by) / Math.max(1, (c.bx - c.x) / speed);
+    c.rocks.push({ car, x: c.bx - 30, y: c.by + 20, w, h, vx: -speed, vy: Math.max(-2.6, Math.min(2.6, aim)) });
+  }
+  const me = { x: c.x + 5, y: c.y + 5, w: 18, h: 32 };
+  let hurt = false;
+  for (const r of c.rocks) {
+    r.x += r.vx * dt;
+    r.y += r.vy * dt;
+    if (aabb(me, { x: r.x + 4, y: r.y + 4, w: r.w - 8, h: r.h - 8 })) hurt = true;
+  }
+  c.rocks = c.rocks.filter(r => r.x > -120);
+
+  if (aabb(me, { x: c.bx, y: c.by, w: 56, h: 84 })) {
+    if (tired) {
+      c.hits++;
+      level.boss.hp = LIT_HITS - c.hits;
+      c.t = 0;
+      c.shot = -60;
+      c.rocks = [];
+      c.x = Math.max(20, c.x - 180);
+      c.bx += 120;
+      c.inv = 90;
+      Sound.sfxStomp();
+      vibrateSubtle(60);
+      updateHUD();
+      if (c.hits >= LIT_HITS) {
+        level.boss.alive = false;
+        document.getElementById("hud").classList.add("hidden");
+        document.getElementById("touch-controls").classList.remove("active");
+        for (const k in keys) keys[k] = false;
+        activePointers.clear();
+        syncTouchActions();
+        playLit(LIT_END);
+        return;
+      }
+      showToast(`¡La alcanzaste! Faltan ${LIT_HITS - c.hits} ♥`, 1500);
+    } else {
+      hurt = true;
+    }
+  }
+
+  if (hurt && c.inv <= 0) {
+    player.hp--;
+    c.inv = 90;
+    Sound.sfxHurt();
+    vibrateSubtle(40);
+    if (player.hp <= 0) {
+      // Reintenta sin perder los golpes ya dados
+      player.hp = player.maxHp;
+      Object.assign(c, { x: 150, y: 300, vy: 0, inv: 120, t: 0, shot: -60, rocks: [] });
+      showToast("¡Inténtalo de nuevo! ♥", 1800);
+    }
+    updateHUD();
+  }
+}
+
+function drawLitRain() {
+  ctx.fillStyle = "rgba(226, 238, 255, 0.5)";
+  for (let i = 0; i < 90; i++) ctx.fillRect(((i * 137 - frameTime * 4) % WORLD_W + WORLD_W) % WORLD_W, (i * 83 + frameTime * 12) % 540, 2, 15);
+}
+
+function drawLitWitch(x, y, pose) {
+  ctx.save();
+  if (pose === "suelo") {
+    ctx.translate(0, (y + 84) * 0.3);
+    ctx.scale(1, 0.7);
+  }
+  const saved = camera.x;
+  camera.x = 0;
+  drawBoss({ kind: "litica", x, y, w: 56, h: 84, alive: true, hurtTimer: 0, aura: true });
+  camera.x = saved;
+  ctx.restore();
+  if (pose === "alza") {
+    ctx.fillStyle = "#0f766e";
+    ctx.fillRect(x - 4, y - 2, 9, 40);
+    ctx.fillRect(x + 51, y - 2, 9, 40);
+    ctx.fillStyle = "#ff8fc7";
+    ctx.fillRect(x - 7, y - 14, 15, 13);
+    ctx.fillRect(x + 48, y - 14, 15, 13);
+  } else if (pose === "suelo") {
+    ctx.strokeStyle = "rgba(255, 77, 166, 0.9)";
+    ctx.lineWidth = 4;
+    for (let k = 1; k < 4; k++) {
+      const r = (frameTime * 5 + k * 50) % 170;
+      ctx.beginPath();
+      ctx.ellipse(x + 28, 440, r, r * 0.14, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+}
+
+function drawLitRock(x, y, size) {
+  ctx.fillStyle = "#57534e";
+  ctx.fillRect(x, y + size * 0.15, size, size * 0.7);
+  ctx.fillRect(x + size * 0.2, y, size * 0.6, size);
+  ctx.fillStyle = "#a8a29e";
+  ctx.fillRect(x + size * 0.2, y + size * 0.2, size * 0.3, size * 0.2);
+}
+
+function renderLit() {
+  if (lit.script === LIT_RISE && (gameState === "lit_cine")) renderLitRise();
+  else renderChase();
+}
+
+function renderLitRise() {
+  const idx = lit.step;
+  const act = lit.script[idx].act;
+  const progress = act ? Math.min(1, lit.t / lit.script[idx].time) : 0;
+  const quake = idx >= 4;
+  // Cuánto han subido las cosas (0 = en el suelo, 1 = en el cielo)
+  const lift = idx < 5 ? 0 : idx === 5 ? progress : 1;
+  const carry = idx < 7 ? 0 : idx === 7 ? progress : 1;
+  const sx = quake && act ? Math.sin(frameTime * 2.3) * 7 : 0;
+  const sy = quake && act ? Math.cos(frameTime * 1.9) * 5 : 0;
+
+  const saved = camera.x;
+  drawBackground("caida");
+  ctx.save();
+  ctx.translate(sx, sy);
+  camera.x = 0;
+  drawPlatform({ x: -40, y: 440, w: 1040, h: 140 }, "caida");
+  camera.x = saved;
+  if (idx >= 4) {
+    ctx.strokeStyle = "#ff4da6";
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 7; i++) {
+      const bx = lit.bossX + 28 + (i - 3) * 105;
+      ctx.beginPath();
+      ctx.moveTo(bx, 440);
+      ctx.lineTo(bx + 16, 468);
+      ctx.lineTo(bx - 8, 492);
+      ctx.lineTo(bx + 12, 540);
+      ctx.stroke();
+    }
+  }
+  [["#b91c1c", 40], ["#1d4ed8", 480], ["#ca8a04", 790]].forEach(([paint, x], i) => {
+    const y = 410 - lift * (270 + i * 45) - (lift ? Math.sin(frameTime * 0.04 + i) * 10 : 0);
+    ctx.save();
+    ctx.translate(x + 56, y + 15);
+    ctx.rotate(lift * (i % 2 ? -0.5 : 0.6));
+    ctx.fillStyle = paint;
+    ctx.fillRect(-56, -5, 112, 20);
+    ctx.fillRect(-30, -23, 56, 20);
+    ctx.fillStyle = "#111827";
+    ctx.fillRect(-24, -19, 20, 14);
+    ctx.fillRect(2, -19, 18, 14);
+    ctx.fillRect(-42, 9, 20, 16);
+    ctx.fillRect(24, 15, 22, 10);
+    ctx.restore();
+  });
+  if (idx >= 4) {
+    for (let i = 0; i < 26; i++) {
+      const size = 12 + (i % 4) * 8;
+      const y = 438 - size - lift * (90 + (i * 67) % 330) - (idx === 4 ? Math.abs(Math.sin(frameTime * 0.4 + i)) * 22 : 0);
+      drawLitRock((i * 151) % 930, y + (lift ? Math.sin(frameTime * 0.05 + i) * 8 : 0), size);
+    }
+  }
+
+  const bossY = 356 - carry * 200;
+  const herY = 398 - carry * 170 + (carry ? Math.sin(frameTime * 0.08) * 6 : 0);
+  if (idx >= 9) {
+    ctx.fillStyle = "rgba(255, 193, 220, 0.45)";
+    ctx.beginPath();
+    ctx.arc(lit.herX + 14, herY + 20, 34 + Math.sin(frameTime * 0.2) * 4, 0, Math.PI * 2);
+    ctx.fill();
+    for (let i = 0; i < 6; i++) drawHeartPixel(lit.herX + 14 + Math.sin(i * 2 + frameTime * 0.05) * 40, herY + 50 - (frameTime * 1.4 + i * 17) % 80, 2, "#ff4d8d");
+  }
+  drawLitWitch(lit.bossX, bossY, idx === 4 ? "suelo" : idx >= 7 ? "alza" : "");
+  drawGirlSprite(lit.herX, herY, 1, carry ? "fall" : "idle", frameTime);
+  ctx.restore();
+  drawLitRain();
+}
+
+function renderChase() {
+  const c = chase;
+  const g = ctx.createLinearGradient(0, 0, 0, 540);
+  g.addColorStop(0, "#1f2937");
+  g.addColorStop(1, "#6b7280");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, WORLD_W, 540);
+  for (let i = 0; i < 9; i++) {
+    const x = WORLD_W - (frameTime * (1.2 + (i % 3) * 0.5) + i * 190) % (WORLD_W + 260);
+    ctx.fillStyle = "rgba(156, 163, 175, 0.35)";
+    ctx.fillRect(x, 60 + (i * 97) % 340, 170, 30);
+    ctx.fillRect(x + 34, 42 + (i * 97) % 340, 90, 22);
+  }
+  // La ciudad queda muy abajo
+  for (let i = 0; i < 14; i++) {
+    const x = WORLD_W - (frameTime * 2 + i * 90) % (WORLD_W + 120);
+    const h = 30 + (i * 53) % 70;
+    ctx.fillStyle = "#111827";
+    ctx.fillRect(x, 540 - h, 62, h);
+    ctx.fillStyle = "#fbbf24";
+    ctx.fillRect(x + 14, 552 - h, 7, 7);
+  }
+  for (let i = 0; i < 12; i++) {
+    const x = WORLD_W - (frameTime * (2 + i % 3) + i * 131) % (WORLD_W + 80);
+    ctx.globalAlpha = 0.5;
+    drawLitRock(x, 80 + (i * 113) % 360, 10 + (i % 3) * 5);
+    ctx.globalAlpha = 1;
+  }
+
+  if (gameState === "lit_cine") {
+    // Final: Lítica sin fuerzas frente a ella
+    drawLitWitch(620, 250 + Math.sin(frameTime * 0.03) * 8, "");
+    drawGirlSprite(300, 270 + Math.sin(frameTime * 0.06) * 8, 1, "fall", frameTime);
+    drawLitRain();
+    return;
+  }
+
+  for (const r of c.rocks) {
+    ctx.fillStyle = "rgba(255, 77, 166, 0.3)";
+    ctx.beginPath();
+    ctx.ellipse(r.x + r.w / 2, r.y + r.h / 2, r.w * 0.65, r.h * 0.75, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (r.car) {
+      ctx.fillStyle = "#1d4ed8";
+      ctx.fillRect(r.x, r.y + 12, r.w, 16);
+      ctx.fillRect(r.x + 20, r.y, 46, 14);
+      ctx.fillStyle = "#111827";
+      ctx.fillRect(r.x + 26, r.y + 3, 16, 10);
+      ctx.fillRect(r.x + 46, r.y + 3, 14, 10);
+      ctx.fillRect(r.x + 10, r.y + 24, 16, 10);
+      ctx.fillRect(r.x + 64, r.y + 24, 16, 10);
+    } else {
+      drawLitRock(r.x, r.y, r.w);
+    }
+  }
+
+  const tired = litTired();
+  drawLitWitch(c.bx, c.by, "");
+  if (tired) {
+    ctx.strokeStyle = Math.floor(frameTime / 8) % 2 ? "#ffd166" : "#ffffff";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(c.bx + 28, c.by + 42, 62, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = "#ffd166";
+    ctx.font = "bold 20px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText("¡AHORA!", c.bx + 28, c.by - 32);
+    ctx.textAlign = "left";
+  }
+  // Estela de corazones de su poder de vuelo
+  for (let i = 1; i < 6; i++) drawHeartPixel(c.x - i * 17, c.y + 24 + Math.sin(frameTime * 0.2 + i) * 6, 2, i % 2 ? "#ff4d8d" : "#ffc2e0");
+  drawGirlSprite(c.x, c.y, 1, "fall", frameTime, c.inv > 0 && Math.floor(c.inv / 5) % 2 === 0);
+  drawLitRain();
+}
+
+/* =====================================================================
    9. CINEMÁTICA FINAL DEL REENCUENTRO
    ===================================================================== */
 function startEndingCinematic() {
@@ -4413,6 +4818,10 @@ window.addEventListener("keydown", (e) => {
       if (!e.repeat) advanceDuel();
       return;
     }
+    if (gameState === "lit_cine") {
+      if (!e.repeat) advanceLit();
+      return;
+    }
     if (gameState === "ending_cinematic" && endingPhase === 1) {
       dialogueIndex++;
       showDialogueLine();
@@ -4423,7 +4832,7 @@ window.addEventListener("keydown", (e) => {
   }
 
   if (e.code === "KeyP" || e.code === "Escape") {
-    if (gameState === "playing" || gameState === "air" || gameState === "air_intro") {
+    if (gameState === "playing" || gameState === "air" || gameState === "air_intro" || gameState === "lit_air") {
       pausedFrom = gameState;
       gameState = "paused";
       if (cyclopsTheme) cyclopsTheme.pause();
@@ -4508,7 +4917,7 @@ window.addEventListener("pointercancel", clearPointer);
 
 // Pausar automáticamente si el teléfono gira a vertical durante la partida
 window.addEventListener("resize", () => {
-  if (window.innerHeight > window.innerWidth && window.innerWidth < 900 && (gameState === "playing" || gameState === "air" || gameState === "air_intro")) {
+  if (window.innerHeight > window.innerWidth && window.innerWidth < 900 && (gameState === "playing" || gameState === "air" || gameState === "air_intro" || gameState === "lit_air")) {
     pausedFrom = gameState;
     gameState = "paused";
     document.getElementById("pause-level-name").textContent = level.name;
@@ -4529,8 +4938,10 @@ document.getElementById("btn-skip-intro").addEventListener("click", () => {
   else if (gameState === "xmas") endGiftScene();
   else if (gameState === "intro") endIntro();
   else if (gameState === "duel") endDuel();
+  else if (gameState === "lit_cine") endLitScript();
 });
 document.getElementById("gameCanvas").addEventListener("pointerdown", advanceDuel);
+document.getElementById("gameCanvas").addEventListener("pointerdown", advanceLit);
 document.getElementById("gameCanvas").addEventListener("pointerdown", advanceIntro);
 document.querySelectorAll("[data-level]").forEach(btn => {
   btn.addEventListener("click", () => startLevel(Number(btn.dataset.level)));
@@ -4558,7 +4969,7 @@ document.getElementById("btn-close-letter").addEventListener("click", () => {
 });
 
 document.getElementById("btn-pause").addEventListener("click", () => {
-  if (gameState === "playing" || gameState === "air" || gameState === "air_intro") {
+  if (gameState === "playing" || gameState === "air" || gameState === "air_intro" || gameState === "lit_air") {
     pausedFrom = gameState;
     gameState = "paused";
     document.getElementById("pause-level-name").textContent = level.name;
@@ -4572,6 +4983,9 @@ document.getElementById("btn-resume").addEventListener("click", () => {
 document.getElementById("btn-restart-level").addEventListener("click", () => startLevel(currentLevelIndex));
 document.getElementById("btn-back-menu").addEventListener("click", () => {
   checkSecrets();
+  player.maxHp = 3;
+  document.getElementById("btn-album-hud").classList.remove("hidden");
+  document.getElementById("dialogue-box").classList.add("hidden");
   gameState = "menu";
   pausedFrom = "playing";
   document.getElementById("btn-skip-intro").classList.add("hidden");
@@ -4607,6 +5021,7 @@ document.getElementById("btn-ending-menu").addEventListener("click", () => docum
 document.getElementById("dialogue-box").addEventListener("click", () => {
   advanceIntro();
   advanceDuel();
+  advanceLit();
   if (gameState === "ending_cinematic" && endingPhase === 1) {
     dialogueIndex++;
     showDialogueLine();
@@ -4641,6 +5056,8 @@ function loop(timestamp = 0) {
     updateGiftScene(dtScale);
   } else if (gameState === "duel") {
     updateDuel(dtScale);
+  } else if (gameState === "lit_cine" || gameState === "lit_air") {
+    updateLit(dtScale);
   } else if (gameState === "air_intro") {
     updateAirIntro(dtScale);
   } else if (gameState === "air") {
