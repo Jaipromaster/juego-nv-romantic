@@ -2311,42 +2311,15 @@ function drawBoss(b) {
     ctx.translate(x + b.w / 2, y + b.h);
     ctx.scale(player.x < b.x ? -2 : 2, 2);
     const r = (color, dx, dy, w, h) => { ctx.fillStyle = color; ctx.fillRect(dx, dy, w, h); };
-    // Ochaco Uraraka: traje de heroína de la temporada 7, en pixel art.
-    // Botas blancas con protectores rosados y suela oscura.
-    r("#252536", -8, -7, 7, 7); r("#252536", 2, -7, 7, 7);
-    r("#f2eef2", -8, -7, 7, 5); r("#f2eef2", 2, -7, 7, 5);
-    r("#f477a7", -8, -9, 7, 3); r("#f477a7", 2, -9, 7, 3);
-    r("#252536", -7, -17, 6, 9); r("#252536", 2, -17, 6, 9);
-    r("#ed75a3", -7, -16, 2, 7); r("#ed75a3", 6, -16, 2, 7);
-    // Traje negro ajustado, cinturón rosa y paneles blancos.
-    r("#202333", -10, -29, 20, 15);
-    r("#38384c", -7, -27, 12, 11);
-    r("#f479ac", -10, -17, 20, 4);
-    r("#f5dce8", -3, -17, 6, 4);
-    r("#f479ac", -12, -28, 5, 11); r("#f479ac", 8, -28, 5, 11);
-    r("#f7f1f4", -14, -21, 6, 7); r("#f7f1f4", 8, -21, 6, 7);
-    r("#ed6e9e", -14, -16, 6, 3); r("#ed6e9e", 8, -16, 6, 3);
-    r("#f6edf3", -10, -32, 20, 5);
-    r("#e76b9c", -9, -31, 3, 4); r("#e76b9c", 6, -31, 3, 4);
-    // Casco blanco de Ochaco: aletas rosas, sin corazón ni adorno.
-    r("#534859", -12, -40, 4, 10); r("#534859", 8, -40, 4, 10);
-    r("#f1edf3", -11, -41, 4, 11); r("#f1edf3", 7, -41, 4, 11);
-    r("#c6bdcf", -11, -34, 4, 4); r("#c6bdcf", 7, -34, 4, 4);
-    r("#c95c88", -13, -45, 4, 7); r("#c95c88", 9, -45, 4, 7);
-    r("#ff9ac1", -12, -46, 3, 6); r("#ff9ac1", 9, -46, 3, 6);
-    // Cabello corto castaño, flequillo y rostro.
-    r("#55332f", -9, -41, 18, 14);
-    r("#ffd0ad", -7, -38, 14, 9);
-    r("#70453b", -9, -42, 18, 6);
-    r("#70453b", -9, -37, 4, 9); r("#70453b", 6, -37, 4, 9);
-    r("#a36955", -6, -41, 8, 2);
-    r("#70453b", -5, -37, 3, 2); r("#70453b", 1, -37, 3, 2);
-    r("#342737", -6, -35, 3, 3); r("#342737", 3, -35, 3, 3);
-    r("#fff3e8", -5, -35, 1, 1); r("#fff3e8", 4, -35, 1, 1);
-    r("#f28c9d", -7, -31, 3, 2); r("#f28c9d", 4, -31, 3, 2);
-    // Bordes blancos del casco por delante del cabello.
-    r("#f8f4f8", -10, -41, 3, 10); r("#f8f4f8", 7, -41, 3, 10);
-    r("#ffffff", -9, -42, 3, 3); r("#ffffff", 6, -42, 3, 3);
+    // Ochaco: sprite chibi con casco, sin corazón.
+    const sprite = ["..............................p.",".pp..........................pp.",".ppp......ooooooo...........ppp.","..pp...oooooohhhhoooooo.....ppo.","..ppp.oooohhhhhlllhhhooo...pppo.",".opppooohhhhlllllllllhhoo..pppo.",".owpppohhllllllllhhhhhhhoopppwo.",".owwpohhlllllhffhhhhhhhhhoppwoo.",".owwwoolllllfffffffhhhhhhhowwo..",".owwwoollllfffffffffffhhhhowwo..","..owwwollfffffffffffffffhhowwo..","..owwwolffffffffffffffffhowwwo..","..owwwohffffffsfffffffffhowwoo..","..owwwoofffffsssffffsffffowwoo..","..owwwwoffffsssssffsssssoowwoo..","..owwwwofffsssssssssssssowwwo...","..oowwwossssssssssssssssowwwo...","..oowwossooooossssooooosowwoo...","..oowwossooooossssooooosowwoo...","..oowoossswwesssssswewsshowo....","..oooohhssweesssssseewsshooo....","..oooohhhsweesssssseewsshooo....","...ooohhpppsssssssssssppphoo....","....ooooooossssooosssshhoooo....",".....ooooooooooosssssoooooo.....",".........oooooooooooooooo.......","........oowwppppppppwwo.........","........oowwppppppppwwo.........",".......opppwwwwwwwwwwppp........","......oopppddddddddddppp........","......oopppddddddddddpppo.......",".....owwwwpddddddddddppwww......",".....owwwwpppppwwwpppppwww......",".....owwwwpppppwwwpppppwww......","......ppppddddddddddddoppp......",".........odddddoodddddoo........",".........odddddooddddd..........",".........wwwwww.owwwwww.........",".........wwwwww.owwwwww.........","................................"];
+    const palette = {"o":"#392a38","h":"#875139","l":"#b97a50","f":"#9e603e","s":"#ffcfad","w":"#f6eef3","e":"#714238","p":"#f481ad","d":"#25283a"};
+    for (let j = 0; j < sprite.length; j++) {
+      for (let i = 0; i < sprite[j].length; i++) {
+        const c = palette[sprite[j][i]];
+        if (c) r(c, i - 16, j - 40, 1, 1);
+      }
+    }
     ctx.restore();
     // Piedras que giran a su alrededor
     ctx.fillStyle = "#78716c";
