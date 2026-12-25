@@ -2538,7 +2538,7 @@ function updateShots(dt) {
   } else if (cyclopsThemeActive) {
     stopCyclopsTheme(true);
   }
-  if (b && b.alive && Math.abs(player.x - b.x) < 620) {
+  if (b && b.alive && (b.kind !== "litica" || b.talked) && Math.abs(player.x - b.x) < 620) {
     b.shotTimer = (b.shotTimer || 0) + dt;
     if (b.shotTimer >= b.every) {
       b.shotTimer = 0;
@@ -2973,6 +2973,11 @@ function updatePlaying(dtScale = 1) {
         hurtPlayer();
       }
     }
+  }
+
+  if (level.boss && level.boss.kind === "litica" && !level.boss.talked && player.x >= 6200 && player.onGround) {
+    startDuel();
+    return;
   }
 
   // Guardián (Jefe)
@@ -4133,6 +4138,92 @@ function renderGiftScene() {
 }
 
 /* =====================================================================
+   CINEMÁTICA DE CELOS ANTES DE LÍTICA
+   ===================================================================== */
+const DUEL = [
+  ["LÍTICA", "Vaya, vaya... así que tú eres la famosa Rosalinda. Te imaginaba más alta."],
+  ["ROSALINDA", "¿Quién eres tú? ¿Y cómo sabes mi nombre?"],
+  ["LÍTICA", "¿Cómo no saberlo? Jaime no deja de repetirlo: Rosalinda esto, Rosalinda aquello... ¡Insoportable!"],
+  ["LÍTICA", "Pero eso se acabó, querida. Jaime es mío. Solamente MÍO."],
+  ["ROSALINDA", "¿Tuyo? Qué raro... a ti no te ha mencionado ni una sola vez."],
+  ["LÍTICA", "¡Porque todavía no se da cuenta! Yo puedo poner una ciudad entera a sus pies. ¿Tú qué le puedes dar?"],
+  ["ROSALINDA", "Algo que tú no puedes levantar con tus poderes: lo que siente por mí."],
+  ["LÍTICA", "Palabras bonitas... pero vives lejos de él. ¿Nunca pensaste que podría cansarse de esperar?"],
+  ["ROSALINDA", "La distancia se mide en kilómetros, no en cuánto lo quiero. Él me espera, y yo voy por él."],
+  ["LÍTICA", "¡Cállate! ¡Si no es mío, no será de nadie!"],
+  ["ROSALINDA", "Él ya eligió, Lítica. Y me eligió a mí."],
+  ["ROSALINDA", "Así que quítate de mi camino... ¡que con MI amorcito no se mete nadie!"]
+];
+const duel = { step: 0, since: 0 };
+
+function startDuel() {
+  const b = level.boss;
+  gameState = "duel";
+  duel.step = 0;
+  for (const k in keys) keys[k] = false;
+  activePointers.clear();
+  syncTouchActions();
+  jumpBufferTimer = 0;
+  resetPlayerTo(6280, 398);
+  player.onGround = true;
+  player.facing = 1;
+  b.x = 6600;
+  b.vx = -Math.abs(b.vx);
+  b.shotTimer = 0;
+  level.shots = [];
+  camera.x = 5960;
+  document.getElementById("hud").classList.add("hidden");
+  document.getElementById("touch-controls").classList.remove("active");
+  const skip = document.getElementById("btn-skip-intro");
+  skip.textContent = "SALTAR ▶▶";
+  skip.classList.remove("hidden");
+  showDuelLine();
+}
+
+function showDuelLine() {
+  const [speaker, text] = DUEL[duel.step];
+  duel.since = Date.now();
+  document.getElementById("dialogue-speaker").textContent = speaker;
+  document.getElementById("dialogue-text").textContent = text;
+  document.getElementById("dialogue-box").classList.remove("hidden");
+  // Con los celos, los escombros empiezan a flotar
+  if (duel.step === 5) {
+    for (let i = 0; i < 4; i++) {
+      level.shots.push({ type: "roca", x: level.boss.x - 100 + i * 66, y: 412, w: 28, h: 28, vx: 0, vy: 0, t: 0, wait: 1e9 });
+    }
+    Sound.sfxHurt();
+  }
+}
+
+function advanceDuel() {
+  // El pequeño margen evita saltarse líneas con un doble toque
+  if (gameState !== "duel" || Date.now() - duel.since < 350) return;
+  duel.step++;
+  if (duel.step >= DUEL.length) endDuel();
+  else showDuelLine();
+}
+
+function updateDuel(dt) {
+  frameTime += dt;
+  for (const o of level.shots) {
+    o.t += dt;
+    o.y += (260 - o.y) * 0.04 * dt;
+  }
+}
+
+function endDuel() {
+  document.getElementById("dialogue-box").classList.add("hidden");
+  document.getElementById("btn-skip-intro").classList.add("hidden");
+  document.getElementById("hud").classList.remove("hidden");
+  document.getElementById("touch-controls").classList.add("active");
+  level.boss.talked = true;
+  level.shots = [];
+  gameState = "playing";
+  updateHUD();
+  showToast("¡A pelear por tu amor! ♥", 2000);
+}
+
+/* =====================================================================
    9. CINEMÁTICA FINAL DEL REENCUENTRO
    ===================================================================== */
 function startEndingCinematic() {
@@ -4318,6 +4409,10 @@ window.addEventListener("keydown", (e) => {
       if (!e.repeat) advanceIntro();
       return;
     }
+    if (gameState === "duel") {
+      if (!e.repeat) advanceDuel();
+      return;
+    }
     if (gameState === "ending_cinematic" && endingPhase === 1) {
       dialogueIndex++;
       showDialogueLine();
@@ -4433,7 +4528,9 @@ document.getElementById("btn-skip-intro").addEventListener("click", () => {
   else if (gameState === "air" && air.falling) endFinale();
   else if (gameState === "xmas") endGiftScene();
   else if (gameState === "intro") endIntro();
+  else if (gameState === "duel") endDuel();
 });
+document.getElementById("gameCanvas").addEventListener("pointerdown", advanceDuel);
 document.getElementById("gameCanvas").addEventListener("pointerdown", advanceIntro);
 document.querySelectorAll("[data-level]").forEach(btn => {
   btn.addEventListener("click", () => startLevel(Number(btn.dataset.level)));
@@ -4509,6 +4606,7 @@ document.getElementById("btn-ending-menu").addEventListener("click", () => docum
 
 document.getElementById("dialogue-box").addEventListener("click", () => {
   advanceIntro();
+  advanceDuel();
   if (gameState === "ending_cinematic" && endingPhase === 1) {
     dialogueIndex++;
     showDialogueLine();
@@ -4541,6 +4639,8 @@ function loop(timestamp = 0) {
     updateEpilogue(dtScale);
   } else if (gameState === "xmas") {
     updateGiftScene(dtScale);
+  } else if (gameState === "duel") {
+    updateDuel(dtScale);
   } else if (gameState === "air_intro") {
     updateAirIntro(dtScale);
   } else if (gameState === "air") {
