@@ -4376,7 +4376,7 @@ function startChase() {
 
 // Empieza (o reintenta) la persecución sin perder los golpes ya dados
 function resumeChase() {
-  document.getElementById("btn-call-jaime").classList.remove("hidden");
+  document.getElementById("btn-call-jaime").classList.toggle("hidden", !!chase.helped);
   for (const k in keys) keys[k] = false;
   activePointers.clear();
   syncTouchActions();
