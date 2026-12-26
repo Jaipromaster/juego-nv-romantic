@@ -2781,6 +2781,7 @@ function startLevel(index) {
   stopSong();
   tryEnterFullscreenAndLandscape();
   currentLevelIndex = index;
+  closeJaimeCall();
   player.maxHp = 3;
   document.getElementById("btn-album-hud").classList.remove("hidden");
   document.getElementById("dialogue-box").classList.add("hidden");
@@ -4276,6 +4277,20 @@ const LIT_END = [
   { who: "ROSALINDA", say: "Eso ni lo dudes. ¡Es MI amorcito! ♥" }
 ];
 const LIT_HITS = 5;
+const LIT_JAIME = [
+  { act: "avioneta", time: 140 },
+  { who: "JAIME", say: "¡Ya llegué, mi amorcito! No pensabas pelear sola, ¿o sí?" },
+  { who: "ROSALINDA", say: "¡Jaime! Sabía que vendrías..." },
+  { who: "JAIME", say: "Toma mi fuerza, mi pequeña coquetita. ¡Juntos la alcanzamos!" }
+];
+const LIT_END_JAIME = [
+  { who: "LÍTICA", say: "Jaime... todo esto lo hice por ti. Quédate conmigo." },
+  { who: "JAIME", say: "No, Lítica. Yo solo amo a Rosalinda." },
+  { who: "JAIME", say: "Ni todos los poderes del mundo van a cambiar eso. Mi corazón ya tiene dueña." },
+  { who: "LÍTICA", say: "Entonces... de verdad la amas. Perdí mucho antes de empezar a pelear." },
+  { who: "ROSALINDA", say: "Y yo a él. Vámonos a casa, mi amor. ♥" },
+  { who: "JAIME", say: "Sube, mi bomboncito. Este vuelo es solo para dos." }
+];
 const lit = { script: LIT_RISE, step: 0, t: 0, since: 0, herX: 300, bossX: 620 };
 const chase = {};
 
@@ -4314,7 +4329,8 @@ function showLitStep() {
     box.classList.remove("hidden");
   } else {
     box.classList.add("hidden");
-    Sound.sfxHurt();
+    if (cur.act === "avioneta") Sound.sfxVictory();
+    else Sound.sfxHurt();
     vibrateSubtle(200);
   }
 }
@@ -4335,6 +4351,11 @@ function endLitScript() {
   document.getElementById("btn-skip-intro").classList.add("hidden");
   if (lit.script === LIT_RISE) {
     startChase();
+  } else if (lit.script === LIT_JAIME) {
+    chase.helped = true;
+    player.maxHp = 6;
+    showToast("¡Jaime está contigo! 6 corazones y más velocidad ♥", 3000);
+    resumeChase();
   } else {
     Sound.sfxVictory();
     document.getElementById("btn-back-menu").click();
@@ -4343,22 +4364,67 @@ function endLitScript() {
 }
 
 function startChase() {
-  Object.assign(chase, { x: 150, y: 300, vy: 0, inv: 90, t: 0, shot: 0, count: 0, hits: 0, bx: 800, by: 250, rocks: [], sp: null, next: 0 });
+  Object.assign(chase, { x: 150, y: 300, vy: 0, inv: 90, t: 0, shot: 0, count: 0, hits: 0, bx: 800, by: 250, rocks: [], sp: null, next: 0, deaths: 0, helped: false });
   player.maxHp = 3;
-  player.hp = 3;
   level.boss.alive = true;
   level.boss.hp = level.boss.maxHp = LIT_HITS;
+  resumeChase();
+  showToast("Mantén ▲ para volar. ¡Atrápala cuando se canse!", 3800);
+}
+
+// Empieza (o reintenta) la persecución sin perder los golpes ya dados
+function resumeChase() {
+  for (const k in keys) keys[k] = false;
+  activePointers.clear();
+  syncTouchActions();
+  Object.assign(chase, { x: 150, y: 300, vy: 0, inv: 120, t: 0, shot: -60, rocks: [], sp: null, bx: 800, by: 250 });
+  player.hp = player.maxHp;
   gameState = "lit_air";
   document.getElementById("hud").classList.remove("hidden");
   document.getElementById("btn-album-hud").classList.add("hidden");
   document.getElementById("touch-controls").classList.add("active");
   updateHUD();
-  showToast("Mantén ▲ para volar. ¡Atrápala cuando se canse!", 3800);
 }
 
-// 400 cuadros atacando y 140 cansada
+// Ventana para pedir ayuda
+function askJaime() {
+  gameState = "lit_ask";
+  for (const k in keys) keys[k] = false;
+  activePointers.clear();
+  syncTouchActions();
+  document.getElementById("touch-controls").classList.remove("active");
+  const box = document.createElement("div");
+  box.id = "jaime-call";
+  box.style.cssText = "position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(18,12,24,0.82);text-align:center;padding:12px;";
+  box.innerHTML = '<div style="color:#ffd166;font-size:14px;">📞 ¿LLAMAR A JAIME?</div>' +
+    '<div style="color:#fff;font-size:9px;line-height:1.8;">Con él tendrás 6 corazones y volarás más rápido</div>' +
+    '<div style="display:flex;gap:18px;"><button class="retro-btn gold" id="btn-call-yes">SÍ ♥</button><button class="retro-btn" id="btn-call-no">NO</button></div>';
+  document.getElementById("btn-skip-intro").parentElement.appendChild(box);
+  const shown = Date.now();
+  // Margen para que no se toque sin querer mientras estaba volando
+  const answer = yes => {
+    if (Date.now() - shown < 700) return;
+    closeJaimeCall();
+    if (yes) {
+      document.getElementById("hud").classList.add("hidden");
+      playLit(LIT_JAIME);
+    } else {
+      resumeChase();
+      showToast("¡Tú puedes, mi amorcito! ♥", 1800);
+    }
+  };
+  document.getElementById("btn-call-yes").addEventListener("click", () => answer(true));
+  document.getElementById("btn-call-no").addEventListener("click", () => answer(false));
+}
+
+function closeJaimeCall() {
+  const box = document.getElementById("jaime-call");
+  if (box) box.remove();
+}
+
+// 360 cuadros atacando y 210 cansada
 function litTired() {
-  return chase.t % 540 > 400;
+  return chase.t % 570 > 360;
 }
 
 /* ---------- Habilidades especiales de Ochaco ---------- */
@@ -4374,8 +4440,8 @@ function startLitSkill(c) {
   c.sp = { id: skill.id, time: skill.time, t: 0 };
   if (skill.id === "meteoros") {
     // Uno de cada tres apunta donde está ella; los demás cubren el cielo
-    c.sp.list = Array.from({ length: 7 }, (_, i) => ({
-      start: i * 12, x: i % 3 === 0 ? null : 40 + Math.random() * 840, y: -40, t: 0
+    c.sp.list = Array.from({ length: 5 }, (_, i) => ({
+      start: i * 17, x: i % 3 === 0 ? null : 40 + Math.random() * 840, y: -40, t: 0
     }));
   }
   showToast(skill.name, 1200);
@@ -4409,7 +4475,7 @@ function updateLitSkill(c, me, dt) {
       k.r = 14 + Math.min(1, k.t / 75) * 44;
       if (k.t >= 85) {
         const d = Math.max(1, Math.hypot(mx - k.x, my - k.y));
-        Object.assign(k, { thrown: true, vx: (mx - k.x) / d * 8, vy: (my - k.y) / d * 8, fly: 0, reach: d / 8 + 3 });
+        Object.assign(k, { thrown: true, vx: (mx - k.x) / d * 6, vy: (my - k.y) / d * 6, fly: 0, reach: d / 6 + 3 });
       }
     } else if (!k.burst) {
       k.fly += dt;
@@ -4419,9 +4485,9 @@ function updateLitSkill(c, me, dt) {
       if (k.fly > k.reach) {
         // La bola explota en pedazos
         k.burst = true;
-        for (let i = 0; i < 8; i++) {
-          const a = i * Math.PI / 4 + 0.3;
-          c.rocks.push({ car: false, x: k.x - 12, y: k.y - 12, w: 24, h: 24, vx: Math.cos(a) * 4.6, vy: Math.sin(a) * 4.6 });
+        for (let i = 0; i < 5; i++) {
+          const a = i * Math.PI * 0.4 + 0.3;
+          c.rocks.push({ car: false, x: k.x - 12, y: k.y - 12, w: 24, h: 24, vx: Math.cos(a) * 3.6, vy: Math.sin(a) * 3.6 });
         }
         vibrateSubtle(80);
       }
@@ -4433,7 +4499,7 @@ function updateLitSkill(c, me, dt) {
     if (!k.locked) {
       k.x = mx;
       k.y = Math.max(120, Math.min(420, my));
-      if (u > 40) k.locked = true;
+      if (u > 30) k.locked = true;
     }
     k.gap = u < 52 ? 190 : u < 62 ? 190 - (u - 52) / 10 * 152 : u < 72 ? 38 : 38 + (u - 72) / 13 * 190;
     if (u >= 56 && u < 74) {
@@ -4508,12 +4574,13 @@ function updateLit(dt) {
   const c = chase;
   c.t += dt;
   if (c.inv > 0) c.inv -= dt;
-  const phase = c.t % 540, last = phase - dt;
-  if ((last < 50 && phase >= 50) || (last < 250 && phase >= 250)) startLitSkill(c);
-  if (keys.left) c.x -= 4.8 * dt;
-  if (keys.right) c.x += 4.8 * dt;
-  c.vy += (keys.jump ? -0.55 : 0.3) * dt;
-  c.vy = Math.max(-5.5, Math.min(4.5, c.vy));
+  const phase = c.t % 570, last = phase - dt;
+  if (last < 90 && phase >= 90) startLitSkill(c); // una sola habilidad por ronda
+  const fast = c.helped ? 1.4 : 1;
+  if (keys.left) c.x -= 5 * fast * dt;
+  if (keys.right) c.x += 5 * fast * dt;
+  c.vy += (keys.jump ? -0.55 : 0.3) * fast * dt;
+  c.vy = Math.max(-5.5 * fast, Math.min(4.5 * fast, c.vy));
   c.y += c.vy * dt;
   c.x = Math.max(20, Math.min(900, c.x));
   if (c.y < 70) { c.y = 70; c.vy = 0; }
@@ -4528,16 +4595,16 @@ function updateLit(dt) {
   // Lanza rocas y autos mientras huye
   c.shot += dt;
   // Las rocas normales salen más seguido; durante una habilidad, más espaciadas
-  if (!tired && c.shot > (c.sp ? 95 : 48) - c.hits * 4) {
+  if (!tired && c.shot > (c.sp ? 130 : 72) - c.hits * 3) {
     c.shot = 0;
     c.count++;
     const car = c.count % 4 === 0;
     const w = car ? 90 : 34, h = car ? 34 : 34;
-    const speed = 5.6 + c.hits * 0.4;
+    const speed = 4.4 + c.hits * 0.2;
     const aim = (c.y - c.by) / Math.max(1, (c.bx - c.x) / speed);
     c.rocks.push({ car, x: c.bx - 30, y: c.by + 20, w, h, vx: -speed, vy: Math.max(-2.6, Math.min(2.6, aim)) });
   }
-  const me = { x: c.x + 5, y: c.y + 5, w: 18, h: 32 };
+  const me = { x: c.x + 8, y: c.y + 9, w: 12, h: 24 };
   let hurt = false;
   for (const r of c.rocks) {
     r.x += r.vx * dt;
@@ -4568,7 +4635,7 @@ function updateLit(dt) {
         for (const k in keys) keys[k] = false;
         activePointers.clear();
         syncTouchActions();
-        playLit(LIT_END);
+        playLit(c.helped ? LIT_END_JAIME : LIT_END);
         return;
       }
       showToast(`¡La alcanzaste! Faltan ${LIT_HITS - c.hits} ♥`, 1500);
@@ -4579,13 +4646,17 @@ function updateLit(dt) {
 
   if (hurt && c.inv <= 0) {
     player.hp--;
-    c.inv = 90;
+    c.inv = 120;
     Sound.sfxHurt();
     vibrateSubtle(40);
     if (player.hp <= 0) {
-      // Reintenta sin perder los golpes ya dados
-      player.hp = player.maxHp;
-      Object.assign(c, { x: 150, y: 300, vy: 0, inv: 120, t: 0, shot: -60, rocks: [], sp: null });
+      c.deaths++;
+      updateHUD();
+      if (!c.helped && c.deaths >= 3) {
+        askJaime();
+        return;
+      }
+      resumeChase();
       showToast("¡Inténtalo de nuevo! ♥", 1800);
     }
     updateHUD();
@@ -4633,6 +4704,18 @@ function drawLitRock(x, y, size) {
   ctx.fillRect(x + size * 0.2, y, size * 0.6, size);
   ctx.fillStyle = "#a8a29e";
   ctx.fillRect(x + size * 0.2, y + size * 0.2, size * 0.3, size * 0.2);
+}
+
+function drawJaimePlane(x, y) {
+  drawBoySprite(x + 40, y - 30, 1);
+  const r = (c, dx, dy, w, h) => { ctx.fillStyle = c; ctx.fillRect(x + dx, y + dy, w, h); };
+  r("#d62828", 4, 0, 108, 24);
+  r("#d62828", -10, -16, 20, 30);
+  r("#ffd166", 34, 12, 48, 9);
+  r("#9d0208", 40, 24, 36, 10);
+  r("#e5e7eb", 112, 4, 8, 16);
+  r("#374151", 120, -14 + (Math.floor(frameTime / 3) % 2) * 8, 4, 36);
+  drawHeartPixel(x + 22, y + 10, 2, "#ffffff");
 }
 
 function renderLit() {
@@ -4742,6 +4825,10 @@ function renderChase() {
     // Final: Ochaco sin fuerzas frente a ella
     drawLitWitch(620, 250 + Math.sin(frameTime * 0.03) * 8, "");
     drawGirlSprite(300, 270 + Math.sin(frameTime * 0.06) * 8, 1, "fall", frameTime);
+    if (lit.script === LIT_JAIME || lit.script === LIT_END_JAIME) {
+      const arrive = lit.script === LIT_JAIME && lit.step === 0 ? Math.min(1, lit.t / 130) : 1;
+      drawJaimePlane(-170 + arrive * 290, 300 + Math.sin(frameTime * 0.05) * 6);
+    }
     drawLitRain();
     return;
   }
@@ -4782,6 +4869,7 @@ function renderChase() {
   }
   // Estela de corazones de su poder de vuelo
   for (let i = 1; i < 6; i++) drawHeartPixel(c.x - i * 17, c.y + 24 + Math.sin(frameTime * 0.2 + i) * 6, 2, i % 2 ? "#ff4d8d" : "#ffc2e0");
+  if (c.helped) drawJaimePlane(Math.max(-10, c.x - 170), c.y + 34);
   drawGirlSprite(c.x, c.y, 1, "fall", frameTime, c.inv > 0 && Math.floor(c.inv / 5) % 2 === 0);
   drawLitRain();
 }
@@ -5141,6 +5229,7 @@ document.getElementById("btn-resume").addEventListener("click", () => {
 document.getElementById("btn-restart-level").addEventListener("click", () => startLevel(currentLevelIndex));
 document.getElementById("btn-back-menu").addEventListener("click", () => {
   checkSecrets();
+  closeJaimeCall();
   player.maxHp = 3;
   document.getElementById("btn-album-hud").classList.remove("hidden");
   document.getElementById("dialogue-box").classList.add("hidden");
