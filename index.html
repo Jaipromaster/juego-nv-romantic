@@ -541,8 +541,9 @@
       <button class="touch-btn" id="t-left" data-action="left" aria-label="Izquierda">◀</button>
       <button class="touch-btn" id="t-right" data-action="right" aria-label="Derecha">▶</button>
     </div>
+    <button class="retro-btn gold hidden" id="btn-call-jaime" style="position:absolute;right:12px;bottom:82px;z-index:18;padding:8px 10px;font-size:8px;">📞 LLAMAR A JAIME</button>
     <div class="touch-actions">
-      <button class="touch-btn jump-btn" id="t-jump" data-action="jump" aria-label="Saltar">▲</button>
+      <button class="touch-btn jump-btn" id="t-jump" data-action="jump" aria-label="Saltar / Volar">▲</button>
     </div>
   </div>
 
@@ -4284,10 +4285,10 @@ const LIT_JAIME = [
   { who: "JAIME", say: "Toma mi fuerza, mi pequeña coquetita. ¡Juntos la alcanzamos!" }
 ];
 const LIT_END_JAIME = [
-  { who: "LÍTICA", say: "Jaime... todo esto lo hice por ti. Quédate conmigo." },
+  { who: "OCHACO URARAKA", say: "Jaime... todo esto lo hice por ti. Quédate conmigo." },
   { who: "JAIME", say: "No, Lítica. Yo solo amo a Rosalinda." },
   { who: "JAIME", say: "Ni todos los poderes del mundo van a cambiar eso. Mi corazón ya tiene dueña." },
-  { who: "LÍTICA", say: "Entonces... de verdad la amas. Perdí mucho antes de empezar a pelear." },
+  { who: "OCHACO URARAKA", say: "Entonces... de verdad la amas. Perdí mucho antes de empezar a pelear." },
   { who: "ROSALINDA", say: "Y yo a él. Vámonos a casa, mi amor. ♥" },
   { who: "JAIME", say: "Sube, mi bomboncito. Este vuelo es solo para dos." }
 ];
@@ -4369,11 +4370,13 @@ function startChase() {
   level.boss.alive = true;
   level.boss.hp = level.boss.maxHp = LIT_HITS;
   resumeChase();
-  showToast("Mantén ▲ para volar. ¡Atrápala cuando se canse!", 3800);
+  showToast("✈ FASE AÉREA: mantén ▲ para volar. ¡Atrápala cuando se canse! Puedes llamar a Jaime cuando quieras.", 4800);
+  document.getElementById("btn-call-jaime").classList.remove("hidden");
 }
 
 // Empieza (o reintenta) la persecución sin perder los golpes ya dados
 function resumeChase() {
+  document.getElementById("btn-call-jaime").classList.remove("hidden");
   for (const k in keys) keys[k] = false;
   activePointers.clear();
   syncTouchActions();
@@ -4388,6 +4391,7 @@ function resumeChase() {
 
 // Ventana para pedir ayuda
 function askJaime() {
+  document.getElementById("btn-call-jaime").classList.add("hidden");
   gameState = "lit_ask";
   for (const k in keys) keys[k] = false;
   activePointers.clear();
@@ -4418,6 +4422,8 @@ function askJaime() {
 }
 
 function closeJaimeCall() {
+  const button = document.getElementById("btn-call-jaime");
+  if (button) button.classList.add("hidden");
   const box = document.getElementById("jaime-call");
   if (box) box.remove();
 }
@@ -5172,6 +5178,15 @@ window.addEventListener("resize", () => {
 });
 
 // Botones UI
+document.getElementById("btn-call-jaime").addEventListener("click", () => {
+  if (gameState !== "lit_air") return;
+  document.getElementById("btn-call-jaime").classList.add("hidden");
+  document.getElementById("touch-controls").classList.remove("active");
+  for (const k in keys) keys[k] = false;
+  activePointers.clear();
+  syncTouchActions();
+  playLit(LIT_JAIME);
+});
 document.getElementById("btn-play").addEventListener("click", startIntro);
 document.getElementById("btn-love-close").addEventListener("click", () => {
   document.getElementById("screen-love-letter").classList.add("hidden");
