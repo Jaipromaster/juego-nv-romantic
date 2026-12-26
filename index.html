@@ -541,7 +541,6 @@
       <button class="touch-btn" id="t-left" data-action="left" aria-label="Izquierda">◀</button>
       <button class="touch-btn" id="t-right" data-action="right" aria-label="Derecha">▶</button>
     </div>
-    <button class="retro-btn gold hidden" id="btn-call-jaime" style="position:absolute;right:12px;bottom:82px;z-index:18;padding:8px 10px;font-size:8px;">📞 LLAMAR A JAIME</button>
     <div class="touch-actions">
       <button class="touch-btn jump-btn" id="t-jump" data-action="jump" aria-label="Saltar / Volar">▲</button>
     </div>
@@ -4371,13 +4370,11 @@ function startChase() {
   level.boss.alive = true;
   level.boss.hp = level.boss.maxHp = LIT_HITS;
   resumeChase();
-  showToast("✈ FASE AÉREA: mantén ▲ para volar. ¡Atrápala cuando se canse! Puedes llamar a Jaime cuando quieras.", 4800);
-  document.getElementById("btn-call-jaime").classList.add("hidden");
+  showToast("Mantén ▲ para volar. ¡Atrápala cuando se canse!", 3800);
 }
 
 // Empieza (o reintenta) la persecución sin perder los golpes ya dados
 function resumeChase() {
-  document.getElementById("btn-call-jaime").classList.toggle("hidden", !!chase.helped || chase.deaths < 3);
   for (const k in keys) keys[k] = false;
   activePointers.clear();
   syncTouchActions();
@@ -4392,7 +4389,6 @@ function resumeChase() {
 
 // Ventana para pedir ayuda
 function askJaime() {
-  document.getElementById("btn-call-jaime").classList.add("hidden");
   gameState = "lit_ask";
   for (const k in keys) keys[k] = false;
   activePointers.clear();
@@ -4423,8 +4419,6 @@ function askJaime() {
 }
 
 function closeJaimeCall() {
-  const button = document.getElementById("btn-call-jaime");
-  if (button) button.classList.add("hidden");
   const box = document.getElementById("jaime-call");
   if (box) box.remove();
 }
@@ -4659,13 +4653,12 @@ function updateLit(dt) {
     if (player.hp <= 0) {
       c.deaths++;
       updateHUD();
-      resumeChase();
       if (!c.helped && c.deaths >= 3) {
-        document.getElementById("btn-call-jaime").classList.remove("hidden");
-        showToast("¡Puedes llamar a Jaime si necesitas ayuda! 📞", 2600);
-      } else {
-        showToast("¡Inténtalo de nuevo! ♥", 1800);
+        askJaime();
+        return;
       }
+      resumeChase();
+      showToast("¡Inténtalo de nuevo! ♥", 1800);
     }
     updateHUD();
   }
@@ -5180,15 +5173,6 @@ window.addEventListener("resize", () => {
 });
 
 // Botones UI
-document.getElementById("btn-call-jaime").addEventListener("click", () => {
-  if (gameState !== "lit_air") return;
-  document.getElementById("btn-call-jaime").classList.add("hidden");
-  document.getElementById("touch-controls").classList.remove("active");
-  for (const k in keys) keys[k] = false;
-  activePointers.clear();
-  syncTouchActions();
-  askJaime();
-});
 document.getElementById("btn-play").addEventListener("click", startIntro);
 document.getElementById("btn-love-close").addEventListener("click", () => {
   document.getElementById("screen-love-letter").classList.add("hidden");
