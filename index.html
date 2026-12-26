@@ -4371,13 +4371,13 @@ function startChase() {
   level.boss.alive = true;
   level.boss.hp = level.boss.maxHp = LIT_HITS;
   resumeChase();
-  showToast("✈ FASE AÉREA: mantén ▲ para volar. ¡Atrápala cuando se canse! Puedes llamar a Jaime cuando quieras.", 4800);
-  document.getElementById("btn-call-jaime").classList.remove("hidden");
+  showToast("✈ FASE AÉREA: mantén ▲ para volar. ¡Atrápala cuando se canse!", 4800);
+  document.getElementById("btn-call-jaime").classList.add("hidden");
 }
 
 // Empieza (o reintenta) la persecución sin perder los golpes ya dados
 function resumeChase() {
-  document.getElementById("btn-call-jaime").classList.toggle("hidden", !!chase.helped);
+  document.getElementById("btn-call-jaime").classList.toggle("hidden", !!chase.helped || chase.deaths < 3);
   for (const k in keys) keys[k] = false;
   activePointers.clear();
   syncTouchActions();
@@ -4659,12 +4659,12 @@ function updateLit(dt) {
     if (player.hp <= 0) {
       c.deaths++;
       updateHUD();
-      if (!c.helped && c.deaths >= 3) {
-        askJaime();
-        return;
-      }
       resumeChase();
-      showToast("¡Inténtalo de nuevo! ♥", 1800);
+      if (!c.helped && c.deaths === 3) {
+        showToast("¡Has perdido tus 3 corazones tres veces! Ahora puedes llamar a Jaime. 📞", 3200);
+      } else {
+        showToast("¡Inténtalo de nuevo! ♥", 1800);
+      }
     }
     updateHUD();
   }
@@ -5186,7 +5186,7 @@ document.getElementById("btn-call-jaime").addEventListener("click", () => {
   for (const k in keys) keys[k] = false;
   activePointers.clear();
   syncTouchActions();
-  playLit(LIT_JAIME);
+  askJaime();
 });
 document.getElementById("btn-play").addEventListener("click", startIntro);
 document.getElementById("btn-love-close").addEventListener("click", () => {
