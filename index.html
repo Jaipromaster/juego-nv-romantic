@@ -4325,7 +4325,8 @@ function showLitStep() {
   lit.since = Date.now();
   const box = document.getElementById("dialogue-box");
   if (cur.say) {
-    document.getElementById("dialogue-speaker").textContent = cur.who;
+    const visibleSpeaker = cur.who === "LITICA" ? "OCHACO URARAKA" : cur.who;
+    document.getElementById("dialogue-speaker").textContent = visibleSpeaker;
     document.getElementById("dialogue-text").textContent = cur.say;
     box.classList.remove("hidden");
   } else {
