@@ -554,6 +554,7 @@
 
       <div class="btn-row">
         <button class="retro-btn" id="btn-play">▶ JUGAR</button>
+        <button class="retro-btn gold" id="btn-collection">📷 MI COLECCIÓN</button>
         <button class="retro-btn gold" id="btn-album-menu">💌 CARTAS (0/25)</button>
         <button class="retro-btn secondary btn-reset-cards">↺ REINICIAR CARTAS</button>
       </div>
@@ -574,6 +575,24 @@
       <div class="controls-hint">
         MOVER: [A/D] o [◀/▶] &nbsp;|&nbsp; CORRER: [SHIFT]<br>
         SALTAR / DOBLE SALTO: [ESPACIO], [W] o [▲] &nbsp;|&nbsp; PAUSA: [P] / [ESC]
+      </div>
+    </div>
+  </div>
+
+  <!-- COLECCIÓN DE FIGURAS -->
+  <div id="screen-collection" class="overlay hidden">
+    <div class="retro-box" style="max-height:100%;overflow-y:auto;touch-action:pan-y;">
+      <div class="title-logo">MI COLECCIÓN</div>
+      <div class="subtitle" id="collection-msg">Escanea el QR que está debajo de tu figura ♥</div>
+      <div id="figure-grid" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0;"></div>
+      <div id="scanner-box" class="hidden">
+        <video id="scanner-video" playsinline muted style="width:100%;max-width:300px;max-height:40vh;border:3px solid var(--border-light);border-radius:6px;"></video>
+      </div>
+      <div class="btn-row">
+        <button class="retro-btn gold" id="btn-scan">📷 ESCANEAR</button>
+        <label class="retro-btn secondary" for="scan-file">🖼 SUBIR FOTO</label>
+        <input type="file" id="scan-file" accept="image/*" class="hidden">
+        <button class="retro-btn secondary" id="btn-collection-back">⌂ VOLVER</button>
       </div>
     </div>
   </div>
@@ -2782,7 +2801,7 @@ function startLevel(index) {
   tryEnterFullscreenAndLandscape();
   currentLevelIndex = index;
   closeJaimeCall();
-  player.maxHp = 3;
+  player.maxHp = figureSelected === "rosalinda" ? 4 : 3; // poder de la figura
   document.getElementById("btn-album-hud").classList.remove("hidden");
   document.getElementById("dialogue-box").classList.add("hidden");
   levels = buildLevels();
@@ -2867,7 +2886,7 @@ function updatePlaying(dtScale = 1) {
   }
 
   // Movimiento horizontal
-  const maxSpeed = keys.run ? 6.2 : 4.6;
+  const maxSpeed = (keys.run ? 6.2 : 4.6) * (figureSelected === "jaime" ? 1.2 : 1);
   const accel = (player.onGround ? 0.65 : 0.42) * dtScale;
   if (player.hurtTimer <= 0) {
     if (keys.left) {
@@ -3218,7 +3237,12 @@ function renderGame() {
   else if (Math.abs(player.vx) > 0.3) pState = "walk";
 
   const blink = player.invulnTimer > 0 && Math.floor(player.invulnTimer / 4) % 2 === 0;
-  drawGirlSprite(player.x - camera.x, player.y, player.facing, pState, player.animTimer, blink);
+  if (figureSelected === "jaime" && currentLevelIndex !== 8) {
+    const walk = pState === "walk" || pState === "run" ? Math.sin(player.animTimer * 0.35) * 3 : 0;
+    if (!blink) drawBoySprite(player.x - camera.x, player.y, player.facing, walk);
+  } else {
+    drawGirlSprite(player.x - camera.x, player.y, player.facing, pState, player.animTimer, blink);
+  }
 
   // Partículas
   for (const pt of particles) {
@@ -5003,7 +5027,7 @@ function updateHUD() {
 }
 
 function showScreen(name) {
-  ["menu", "pause", "letter", "album", "ending"].forEach(id => {
+  ["menu", "pause", "letter", "album", "ending", "collection"].forEach(id => {
     document.getElementById("screen-" + id).classList.toggle("hidden", id !== name);
   });
 }
@@ -5324,6 +5348,175 @@ window.onload = function () {
   updateHUD();
   requestAnimationFrame(loop);
 };
+
+/* =====================================================================
+   MI COLECCIÓN: FIGURAS DE PAPEL CON CÓDIGO QR
+   ===================================================================== */
+const FIGURES = {
+  rosalinda: { name: "ROSALINDA", icon: "👧", power: "4 corazones" },
+  jaime: { name: "JAIME", icon: "🧑", power: "Más velocidad" }
+};
+let figureSelected = null;
+let figuresOwned = [];
+let scanStream = null;
+let scanSession = 0;
+
+function loadFigures() {
+  try {
+    figuresOwned = JSON.parse(localStorage.getItem("figuras") || "[]").filter(id => FIGURES[id]);
+    const sel = localStorage.getItem("figura_sel");
+    figureSelected = figuresOwned.includes(sel) ? sel : null;
+  } catch (e) { /* sin almacenamiento: solo dura esta partida */ }
+}
+
+function saveFigures() {
+  try {
+    localStorage.setItem("figuras", JSON.stringify(figuresOwned));
+    localStorage.setItem("figura_sel", figureSelected || "");
+  } catch (e) {}
+}
+
+function renderCollection() {
+  const grid = document.getElementById("figure-grid");
+  grid.innerHTML = "";
+  const card = (icon, name, power, id, owned) => {
+    const btn = document.createElement("button");
+    btn.className = "retro-btn " + (figureSelected === id ? "gold" : "secondary");
+    btn.style.cssText = "width:130px;line-height:2;" + (owned ? "" : "opacity:0.5;");
+    btn.dataset.figure = id || "clasica";
+    btn.innerHTML = `<div style="font-size:30px;line-height:1.3;">${owned ? icon : "🔒"}</div>${name}<br><small>${owned ? power : "Escanea su figura"}</small>` +
+      (figureSelected === id ? "<br>✔ JUGANDO" : "");
+    btn.addEventListener("click", () => {
+      if (!owned) return;
+      figureSelected = id;
+      saveFigures();
+      renderCollection();
+    });
+    grid.appendChild(btn);
+  };
+  card("🎀", "CLÁSICA", "Rosalinda normal", null, true);
+  for (const [id, f] of Object.entries(FIGURES)) card(f.icon, f.name, f.power, id, figuresOwned.includes(id));
+}
+
+function collectionMessage(text) {
+  document.getElementById("collection-msg").textContent = text;
+}
+
+// Devuelve true si el texto del QR pertenece a una de nuestras figuras
+function unlockFigure(text) {
+  let id = null;
+  try { id = new URL(text).searchParams.get("figura"); } catch (e) {}
+  if (!id || !Object.prototype.hasOwnProperty.call(FIGURES, id)) return false;
+  const isNew = !figuresOwned.includes(id);
+  if (isNew) figuresOwned.push(id);
+  figureSelected = id;
+  saveFigures();
+  renderCollection();
+  collectionMessage(isNew ? `¡Desbloqueaste a ${FIGURES[id].name}! ♥` : `Ahora juegas con ${FIGURES[id].name} ♥`);
+  Sound.sfxVictory();
+  return true;
+}
+
+function openCollection() {
+  renderCollection();
+  collectionMessage("Escanea el QR que está debajo de tu figura ♥");
+  showScreen("collection");
+}
+
+function loadQrReader() {
+  if (window.jsQR) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const tag = document.createElement("script");
+    tag.src = "jsQR.js";
+    tag.onload = resolve;
+    tag.onerror = () => { tag.remove(); reject(new Error("lector")); };
+    document.head.appendChild(tag);
+  });
+}
+
+function readQr(source, width, height) {
+  const scale = Math.min(1, 800 / Math.max(width, height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  const c2 = canvas.getContext("2d", { willReadFrequently: true });
+  c2.drawImage(source, 0, 0, canvas.width, canvas.height);
+  const found = window.jsQR(c2.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
+  return found ? found.data : null;
+}
+
+function stopScanner() {
+  scanSession++;
+  if (scanStream) scanStream.getTracks().forEach(t => t.stop());
+  scanStream = null;
+  document.getElementById("scanner-box").classList.add("hidden");
+  document.getElementById("btn-scan").textContent = "📷 ESCANEAR";
+}
+
+async function startScanner() {
+  if (scanStream) { stopScanner(); return; }
+  stopScanner();
+  const session = scanSession;
+  const video = document.getElementById("scanner-video");
+  try {
+    collectionMessage("Abriendo la cámara...");
+    await loadQrReader();
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+    if (session !== scanSession) { stream.getTracks().forEach(t => t.stop()); return; }
+    scanStream = stream;
+    video.srcObject = stream;
+    document.getElementById("scanner-box").classList.remove("hidden");
+    document.getElementById("btn-scan").textContent = "✖ CERRAR CÁMARA";
+    await video.play();
+  } catch (e) {
+    if (session !== scanSession) return;
+    stopScanner();
+    collectionMessage("No pude abrir la cámara. Da el permiso o usa SUBIR FOTO.");
+    return;
+  }
+  collectionMessage("Apunta al QR de tu figura");
+  const tick = () => {
+    if (session !== scanSession) return;
+    if (video.videoWidth) {
+      const text = readQr(video, video.videoWidth, video.videoHeight);
+      if (text && unlockFigure(text)) { stopScanner(); return; }
+      if (text) collectionMessage("Ese QR no es de nuestras figuras");
+    }
+    setTimeout(tick, 180);
+  };
+  tick();
+}
+
+document.getElementById("btn-collection").addEventListener("click", openCollection);
+document.getElementById("btn-collection-back").addEventListener("click", () => { stopScanner(); showScreen("menu"); });
+document.getElementById("btn-scan").addEventListener("click", startScanner);
+document.getElementById("scan-file").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  stopScanner();
+  const url = URL.createObjectURL(file);
+  try {
+    await loadQrReader();
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const text = readQr(img, img.naturalWidth, img.naturalHeight);
+    if (!text || !unlockFigure(text)) collectionMessage("No encontré el QR. Prueba con una foto más cerca y con luz.");
+  } catch (err) {
+    collectionMessage("No pude leer esa foto. Intenta con otra.");
+  }
+  URL.revokeObjectURL(url);
+});
+document.addEventListener("visibilitychange", () => { if (document.hidden) stopScanner(); });
+
+loadFigures();
+// Si se abrió el enlace desde la cámara del celular
+if (new URLSearchParams(location.search).has("figura")) {
+  openCollection();
+  unlockFigure(location.href);
+  try { history.replaceState(null, "", location.pathname); } catch (e) {}
+}
 </script>
 </body>
 </html>
