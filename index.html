@@ -592,6 +592,7 @@
         <button class="retro-btn gold" id="btn-scan">📷 ESCANEAR</button>
         <label class="retro-btn secondary" for="scan-file">🖼 SUBIR FOTO</label>
         <input type="file" id="scan-file" accept="image/*" class="hidden">
+        <button class="retro-btn secondary" id="btn-reset-figures">↺ REINICIAR FIGURAS</button>
         <button class="retro-btn secondary" id="btn-collection-back">⌂ VOLVER</button>
       </div>
     </div>
@@ -5413,8 +5414,57 @@ function unlockFigure(text) {
   saveFigures();
   renderCollection();
   collectionMessage(isNew ? `¡Desbloqueaste a ${FIGURES[id].name}! ♥` : `Ahora juegas con ${FIGURES[id].name} ♥`);
-  Sound.sfxVictory();
+  showUnlock(id, isNew);
   return true;
+}
+
+// Animación de desbloqueo: rayos, figura que salta y corazones
+function showUnlock(id, isNew) {
+  closeUnlock();
+  if (!document.getElementById("unlock-style")) {
+    const style = document.createElement("style");
+    style.id = "unlock-style";
+    style.textContent = `
+      #unlock-fx{position:fixed;inset:0;z-index:100;overflow:hidden;background:rgba(18,12,24,0.95);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer;animation:ufade .3s ease-out}
+      #unlock-fx .rays{position:absolute;left:50%;top:50%;width:200vmax;height:200vmax;margin:-100vmax 0 0 -100vmax;background:repeating-conic-gradient(rgba(255,209,102,.22) 0 10deg,transparent 10deg 20deg);animation:uspin 9s linear infinite}
+      #unlock-fx .flash{position:absolute;inset:0;background:#fff;opacity:0;animation:uflash .6s ease-out .7s}
+      #unlock-fx .fig{position:relative;font-size:min(96px,24vh);line-height:1.2;filter:drop-shadow(0 0 18px #ffd166);animation:upop .9s cubic-bezier(.2,1.6,.4,1) .7s both,ufloat 2s ease-in-out 1.6s infinite}
+      #unlock-fx .box{position:absolute;top:50%;left:50%;font-size:min(80px,20vh);margin:-0.7em 0 0 -0.6em;animation:ushake .7s ease-in forwards}
+      #unlock-fx .txt{position:relative;animation:upop .5s ease-out 1.2s both}
+      #unlock-fx .heart{position:absolute;bottom:-30px;color:#ff4d8d;animation:urise 2.6s linear infinite}
+      @keyframes ufade{from{opacity:0}}
+      @keyframes uspin{to{transform:rotate(360deg)}}
+      @keyframes uflash{20%{opacity:1}}
+      @keyframes ushake{10%,30%,50%,70%{transform:rotate(-14deg)}20%,40%,60%,80%{transform:rotate(14deg)}90%{transform:scale(1.4);opacity:1}100%{transform:scale(2);opacity:0}}
+      @keyframes upop{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+      @keyframes ufloat{50%{transform:translateY(-10px)}}
+      @keyframes urise{to{transform:translateY(-115vh) rotate(40deg)}}`;
+    document.head.appendChild(style);
+  }
+  const f = FIGURES[id];
+  const fx = document.createElement("div");
+  fx.id = "unlock-fx";
+  let hearts = "";
+  for (let i = 0; i < 14; i++) {
+    hearts += `<span class="heart" style="left:${(i * 37) % 100}%;font-size:${14 + (i % 4) * 6}px;animation-delay:${0.8 + (i % 7) * 0.35}s">♥</span>`;
+  }
+  fx.innerHTML = `<div class="rays"></div>${hearts}<div class="box">🎁</div><div class="fig">${f.icon}</div>
+    <div class="txt">
+      <div style="color:#ffd166;font-size:12px;margin:8px 0;">${isNew ? "¡NUEVA FIGURA DESBLOQUEADA!" : "¡FIGURA LISTA!"}</div>
+      <div style="color:#ff4d8d;font-size:24px;margin:8px 0;">${f.name}</div>
+      <div style="color:#fff;font-size:10px;margin:8px 0;">Poder: ${f.power}</div>
+      <div style="color:#c9b8d0;font-size:8px;margin-top:14px;">TOCA PARA CONTINUAR</div>
+    </div><div class="flash" style="pointer-events:none"></div>`;
+  const shown = Date.now();
+  fx.addEventListener("click", () => { if (Date.now() - shown > 1500) closeUnlock(); });
+  (document.fullscreenElement || document.body).appendChild(fx);
+  Sound.sfxVictory();
+  vibrateSubtle(200);
+}
+
+function closeUnlock() {
+  const fx = document.getElementById("unlock-fx");
+  if (fx) fx.remove();
 }
 
 function openCollection() {
@@ -5490,6 +5540,28 @@ async function startScanner() {
 document.getElementById("btn-collection").addEventListener("click", openCollection);
 document.getElementById("btn-collection-back").addEventListener("click", () => { stopScanner(); showScreen("menu"); });
 document.getElementById("btn-scan").addEventListener("click", startScanner);
+
+// Reiniciar figuras: pide un segundo toque para no borrarlas por accidente
+(() => {
+  const btn = document.getElementById("btn-reset-figures");
+  let timer = null;
+  const restore = () => { clearTimeout(timer); timer = null; btn.textContent = "↺ REINICIAR FIGURAS"; };
+  btn.addEventListener("click", () => {
+    if (!timer) {
+      btn.textContent = "¿SEGURO? TOCA OTRA VEZ";
+      timer = setTimeout(restore, 3000);
+      return;
+    }
+    restore();
+    stopScanner();
+    figuresOwned = [];
+    figureSelected = null;
+    saveFigures();
+    renderCollection();
+    collectionMessage("Figuras reiniciadas. Escanéalas otra vez ♥");
+  });
+  document.getElementById("btn-collection-back").addEventListener("click", restore);
+})();
 document.getElementById("scan-file").addEventListener("change", async e => {
   const file = e.target.files[0];
   e.target.value = "";
